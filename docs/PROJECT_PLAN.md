@@ -6,11 +6,11 @@ Status: draft for review, 28 December 2026. The interface is built and runs on s
 
 ## 1. Concept
 
-FiguVault is a private digital vault for collectors. It answers four questions quickly:
+FiguVault is a private digital vault for anything people collect. Its main job is to show what the whole collection is worth. It answers four questions quickly:
 
-1. **What do I own?** A visual catalog that works equally well for an SHF figure, a Funko Pop, a statue or a Gunpla kit.
-2. **What did it cost me?** The price paid in pesos, with shipping and customs added only when the collector wants to track them.
-3. **What is it worth now?** Values the collector sets, with a history of how they changed.
+1. **What do I own?** A visual catalog that works equally well for a figure, a trading card, a coin or a category the collector made up.
+2. **What did it cost me?** The price paid in pesos, as one all-in amount.
+3. **What is it worth now?** Values the collector sets once and changes only when they want to.
 4. **What is still coming?** Pre-orders, what has been paid, and what is still owed.
 
 **Primary user:** a collector in the Philippines with roughly 20 to 2,000 items, usually on a phone, often currently using a spreadsheet or nothing.
@@ -19,8 +19,10 @@ FiguVault is a private digital vault for collectors. It answers four questions q
 
 - **Adding an item takes under 30 seconds.** Only name and category are required; everything else can come later.
 - **Financial figures never mislead.** Missing data is shown as missing, never counted as zero.
-- **Private by default.** A list of valuables and their prices is sensitive, so nothing is public in the first version.
-- **One system for all categories.** Adding a category means adding data, not code.
+- **Private by default.** A list of valuables and their prices is sensitive, so no collection is public in the first version.
+- **One system for all categories.** Adding a category means adding data, not code, so anyone can add their own.
+- **Every field earns its place.** Anything that only adds a step is left out.
+- **No upkeep.** The app never asks the collector to refresh market values.
 
 ## 2. Scope
 
@@ -29,26 +31,26 @@ FiguVault is a private digital vault for collectors. It answers four questions q
 | Area | Included |
 |---|---|
 | Account | Sign up with username, email and password; email verification; forgot password; sign out |
-| Catalog | Add, edit, duplicate, delete; seven starter categories with their own fields |
+| Catalog | Add, edit, duplicate, delete; starter categories for many kinds of collection, each with up to three fields; user-created categories with their own details |
 | Photos | Up to 6 per item, cover photo, on-device compression |
-| Organization | Named collections, favorites, storage location, search, filter, sort |
-| Finance | Price paid with optional extras, manual valuations with history, profit/loss per item and overall |
+| Finding things | Search, filter by category, sort |
+| Finance | Price paid, optional manual values with history, total value |
 | Pre-orders | Track price, amount paid, balance, due date and expected release; record payments; move to the vault on arrival |
-| Dashboard | Total cost, estimated value, profit/loss, breakdown by category, items needing a valuation, pre-order balance and next due dates |
+| Dashboard | Estimated value, total cost, breakdown by category, pre-order balance and next due dates |
 | Backup | CSV export of all items |
 
 ### Later
 
 | Release | Features | Why it waits |
 |---|---|---|
-| **Next additions** | Google Sign-In, sold items with realized profit, custom fields, "hide amounts" toggle, top gainers and losers | Useful, and easy to add once the foundation works |
-| **1.1 Collector tools** | CSV import, payment history and email reminders for pre-orders, wishlist, value-over-time chart, tags, user-created categories | Highest-value additions, but each needs a stable item model first |
+| **Next additions** | Google Sign-In, sold items, extra fields on starter categories, "hide amounts" toggle | Useful, and easy to add once the foundation works |
+| **1.1 Collector tools** | CSV import, payment history and email reminders for pre-orders, wishlist, value-over-time chart, tags | Highest-value additions, but each needs a stable item model first |
 | **1.2 Opening to others** | Account deletion, privacy notice, own email domain, staging environment, read-only share links with prices hidden by default, insurance-style PDF report, installable app | Needs careful privacy design |
 | **2.0 Platform** | Shared product catalog, barcode lookup, public profiles, sets and completion tracking, multiple currencies | Needs moderation and an active user base |
 
 **Pre-orders are the strongest distinctive feature** for this market: deposits, balances and shifting release dates are hard to track in a spreadsheet. They are a main feature of the first version, with their own section in the app.
 
-**Not planned:** automatic price fetching, scraping, a marketplace or payments between users.
+**Not planned:** profit and loss, automatic price fetching, scraping, a marketplace or payments between users.
 
 ## 3. Technology
 
@@ -97,9 +99,10 @@ flowchart LR
 
 ```
 src/
+  app/page.tsx          landing page, for visitors without an account
   app/(auth)/           sign up, sign in, verify, reset password
-  app/(vault)/          overview, items, preorders, collections, settings
-  features/             items, photos, preorders, collections, valuations, dashboard
+  app/(vault)/          overview, items, preorders, settings
+  features/             items, photos, preorders, valuations, dashboard
     <feature>/          components, actions, queries, schema
   components/ui/        design system
   lib/                  supabase clients, money, dates
@@ -112,13 +115,10 @@ tests/                  unit, database, end-to-end
 ```mermaid
 erDiagram
   PROFILES ||--o{ ITEMS : owns
-  PROFILES ||--o{ COLLECTIONS : owns
   CATEGORIES ||--o{ ITEMS : classifies
   CATEGORIES ||--o{ ATTRIBUTE_DEFINITIONS : defines
   ITEMS ||--o{ ITEM_PHOTOS : has
   ITEMS ||--o{ VALUATIONS : "valued by"
-  ITEMS ||--o{ COLLECTION_ITEMS : "placed in"
-  COLLECTIONS ||--o{ COLLECTION_ITEMS : contains
 ```
 
 | Table | Main columns |
@@ -129,15 +129,13 @@ erDiagram
 | `items` | See below |
 | `item_photos` | `id`, `item_id`, `user_id`, `storage_path`, `width`, `height`, `position` (0 is the cover) |
 | `valuations` | `id`, `item_id`, `user_id`, `amount_centavos`, `valued_on`, `note`, `created_at` |
-| `collections` | `id`, `user_id`, `name`, `description`, `cover_item_id`, `sort_order` |
-| `collection_items` | `collection_id`, `item_id`, `user_id`, `position` |
 
 **`items` columns**
 
-- **Identity:** `id`, `user_id`, `category_id`, `name`, `character`, `series`, `manufacturer`, `product_line`, `release_year`
-- **State:** `status` (`preordered`, `owned`, `cancelled`; `sold` later), `condition`, `box_condition`, `is_favorite`, `location`, `notes`
-- **Purchase:** `purchase_date`, `purchased_from`, `price_centavos`, `shipping_centavos`, `fees_centavos`, and a generated `total_cost_centavos`
-- **Pre-order:** `paid_centavos`, `balance_due_on`, `expected_release` (month), `arrived_on`
+- **Identity:** `id`, `user_id`, `category_id`, `name`, `maker`, `series`
+- **State:** `status` (`preordered`, `owned`; `sold` later), `condition`, `notes`
+- **Purchase:** `purchase_date`, `price_centavos` (everything paid, shipping and fees included)
+- **Pre-order:** `paid_centavos`, `balance_due_on`, `expected_release` (month)
 - **Value:** `current_value_centavos`, `valued_on` (copied from the latest valuation by a trigger)
 - **Sale (added with sold items):** `sold_on`, `sale_price_centavos`, `sale_fees_centavos`
 - **Flexible:** `attributes` (JSONB)
@@ -145,15 +143,15 @@ erDiagram
 
 ### Key decisions
 
-1. **One row is one physical item.** Two copies of a figure can differ in condition, price, photos and sale date. A quantity field would break all of those, so a **Duplicate** action handles multiples.
+1. **One row is one physical item.** Two copies of the same thing can differ in condition, price, photos and sale date. A quantity field would break all of those, so a **Duplicate** action handles multiples.
 2. **Money is stored as whole centavos**, avoiding rounding errors. One module handles all conversion and formatting.
 3. **Valuations are a dated history, not one overwritten number.** This costs little now and makes the value-over-time chart possible later. That data cannot be recreated if it is not recorded from day one.
-4. **Manufacturer, line and series are text with autocomplete** from built-in suggestions and the user's own entries. Normalized brand tables come with the shared catalog.
-5. **Permissions are enforced by the database.** Every table has row-level security. Child rows also carry `user_id` with composite foreign keys, so an item cannot be attached to someone else's collection.
+4. **Maker and series are text with autocomplete** from the user's own entries. Normalized brand tables come with the shared catalog.
+5. **Permissions are enforced by the database.** Every table has row-level security. Child rows also carry `user_id` with composite foreign keys, so a photo or value cannot be attached to someone else's item.
 6. **A pre-order is an item with a different status**, not a separate record. Its photos, details and price carry over when it arrives, with nothing to re-enter.
 7. **The shared catalog has a clear path in.** A future nullable `product_id` on `items` can link to it without restructuring existing data.
 
-Index `items` on `user_id` combined with status, category, value and created date. Basic text search across name, character, series, manufacturer and line is enough at personal scale.
+Index `items` on `user_id` combined with status, category, value and created date. Basic text search across name, maker, series, notes and category details is enough at personal scale.
 
 ## 6. Flexible cataloging
 
@@ -161,18 +159,24 @@ Every item shares the same core fields. Each category adds its own through `attr
 
 | Category | Starter fields |
 |---|---|
-| Action figures | Scale, release type (first run, reissue, exclusive), accessories complete, joint condition |
-| Funko Pops | Pop number, sub-line, exclusive sticker, chase, protector |
-| Statues | Scale, material, edition size, edition number, height |
-| Scale figures | Scale, sculptor, height, bonus part included |
-| Model kits | Grade, scale, build status, paint and finish |
-| Designer toys | Artist, size, colorway, blind-box or secret |
+| Trading cards | Set, card number, grade |
+| Coins and banknotes | Year, country, grade |
+| Sneakers | Size, colorway, style code |
+| Watches | Reference, movement, year |
+| Vinyl records | Artist, pressing, year |
+| Comics | Issue, year, grade |
+| Action figures | Scale, release (first run, reissue, exclusive), accessories complete |
+| Funko Pops | Pop number, exclusive sticker, chase |
+| Statues and scale figures | Scale, edition, height |
+| Model kits | Grade, scale, build status |
+| Designer toys | Artist, size, secret or chase |
 | Other | None; use notes |
 
-SHF, MAFEX and Revoltech are **product lines** within Action figures, not categories.
-
 - **Field types:** text, number, yes/no, date, single choice.
-- **Custom fields (later):** users can add fields to any category, visible only to them. Their keys carry a prefix so they never collide with built-in ones.
+- **User-created categories:** a name and an optional list of details, each a text field. Created from the item form or Settings, visible only to their owner. Names are unique per user, ignoring case.
+- **Keys** for user-made details carry the prefix `own:` so they never collide with built-in ones. They come from the label, so adding a removed detail back restores its values.
+- **Deleting a category** moves its items to Other and keeps their stored values.
+- **Fields on starter categories (later):** users can add their own to these too.
 - **Removing a field** archives it, so existing values are kept.
 - **Changing an item's category** keeps the old values hidden instead of deleting them.
 
@@ -182,13 +186,11 @@ SHF, MAFEX and Revoltech are **product lines** within Action figures, not catego
 
 | Figure | Definition |
 |---|---|
-| Item cost | Price paid, plus shipping and fees or customs if the user added any |
-| Item profit/loss | Current value − item cost |
-| Item return | Profit/loss ÷ item cost; shown as "—" when the cost is zero |
+| Item cost | The price paid, shipping and fees included |
 | Total cost | Sum of cost for owned items with a recorded cost |
 | Total estimated value | Sum of current value for owned items with a valuation |
-| Overall profit/loss | Sum of profit/loss for owned items that have **both** figures |
-| Realized profit/loss (later) | Sale price − sale fees − item cost, for sold items; shown separately |
+
+Profit and loss is left out on purpose. It is only right while every market value is current, and keeping them current is too much work for a hobby.
 
 **Pre-orders**
 
@@ -198,19 +200,18 @@ SHF, MAFEX and Revoltech are **product lines** within Action figures, not catego
 | Total paid on pre-orders | Sum of amounts paid on open pre-orders |
 | Total still owed | Sum of balances on open pre-orders with a recorded price |
 
-- Pre-orders are **kept out of** total cost, estimated value and profit/loss until they arrive. The dashboard shows them in their own panel.
+- Pre-orders are **kept out of** total cost and estimated value until they arrive. The dashboard shows them in their own panel.
 - **Record payment** adds to the amount paid, so a deposit followed by several payments works. The first version keeps the running total, not each payment.
-- **Mark as arrived** moves the item into the vault as owned. If a balance remains, the app asks whether it has been paid.
-- **Cancel** keeps the record but removes it from all totals. Forfeited deposits are not counted as losses yet; that comes with sold items.
+- **Mark as arrived** moves the item into the vault as owned. A remaining balance is marked as paid, and the app says so before confirming.
+- A cancelled pre-order is simply deleted.
 - Balances due within 14 days, or overdue, are highlighted in the app.
 
 **Handling incomplete data**
 
 - **Blank is not zero** for price and current value. Blank means unknown; ₱0 means free, such as a gift.
-- **Shipping and fees are optional.** The form shows one "Price paid" field, with an "Add shipping or fees" link that reveals the rest. Left blank, they add nothing to the cost and trigger no missing-data warning. Users can also enter one all-in amount as the price.
-- An item without a valuation is left out of profit/loss. Counting it as zero would show a false loss.
-- The dashboard states its coverage, for example "Based on 42 of 47 items", and links to the rest. When coverage is partial, overall profit/loss will not equal total value minus total cost, and this label explains why.
-- Valuations older than six months are marked as due for review.
+- **One price field.** Collectors enter everything they spent, shipping included.
+- The dashboard states its coverage, for example "Based on 42 of 47 items", and links to the items without a value.
+- Values never expire and nothing reminds the collector to update them.
 
 **Currency:** PHP throughout, formatted as `₱12,500`, with centavos shown only when there are any. For overseas purchases the user enters the pesos actually paid.
 
@@ -237,17 +238,17 @@ Resizing on the device avoids Supabase's image transformation service, which is 
 
 ## 9. Experience and design
 
-**Navigation:** Overview, Vault, Pre-orders, Collections, with Add always reachable. Bottom bar on phones, floating top bar on desktop.
+**Navigation:** Overview, Vault, Pre-orders and Settings, with Add always reachable. Bottom bar on phones, floating top bar on desktop.
 
 | Screen | Purpose |
 |---|---|
-| Overview | Estimated value as the single dominant number; cost and profit/loss beneath; category breakdown; pre-order balance and next due dates; items to review |
+| Landing (`/`) | "Open to every collector": type what you collect and the example vault answers; "Create your vault" and "Sign in". From M1, signed-in users go straight to the Overview |
+| Overview (`/overview`) | Estimated value as the single dominant number; cost and item count beside it; category breakdown; pre-order balance and next due dates |
 | Vault | Photo-first grid or compact list, with search, filters and sort kept in the URL |
-| Item | Large photos, key facts, category fields, cost and value, valuation history, quick "Update value" |
-| Add item | Owned or pre-order, then photo, name, category and price; "More details" expands the rest |
+| Item | Large photos, key facts, category fields, cost and value, earlier values, quick "Update value" |
+| Add item | Owned or pre-order, then photo, name, category (or a new one), value and price; "More details" expands the rest |
 | Pre-orders | Total still owed at the top, then cards by due date or expected release, each with payment progress, "Record payment" and "Mark as arrived" |
-| Collections | Cover cards with item count and value |
-| Settings | Profile, password, CSV export |
+| Settings | Profile, password, your categories, CSV export |
 
 ### Color
 
@@ -269,10 +270,10 @@ Times are estimates of my working time if I build it here. Your reviews and exte
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|
 | **M0 Foundation** | Project setup, design tokens, core components | The app runs locally with the Obsidian & Champagne look | 25 min |
-| **M1 Accounts** | Sign up, verify email, sign in, reset password, app navigation | You can create an account and sign in; a second test account sees none of your data | 25 min |
-| **M2 Catalog** | Categories and their fields; add, edit, duplicate, delete | An item in every category can be saved and edited | 45 min |
+| **M1 Accounts** | Sign up, verify email, sign in, reset password, app navigation; signed-out visitors to vault pages go to sign in, signed-in users skip the landing page | You can create an account and sign in; a second test account sees none of your data | 25 min |
+| **M2 Catalog** | Categories and their fields, including user-created ones; add, edit, duplicate, delete | An item in every category can be saved and edited | 45 min |
 | **M3 Photos** | Compression, upload, cover photo, gallery | Phone photos upload with location data removed | 40 min |
-| **M4 Organization** | Collections, favorites, search, filter, sort | You can find any item quickly | 30 min |
+| **M4 Finding things** | Search, filter, sort | You can find any item quickly | 20 min |
 | **M5 Finance** | Valuations and dashboard | Every figure matches a hand-checked sample, including missing values | 30 min |
 | **M6 Pre-orders** | Pre-order section, payments, due dates, arrival, dashboard panel | A pre-order can go from deposit to paid to arrived, and totals are right at each step | 35 min |
 | **M7 Finish** | Motion polish, CSV export, deployment | The live site works on your phone and desktop, behind your login | 30 min |
@@ -292,7 +293,7 @@ That is roughly 4.5 hours of build time, one milestone at a time with your revie
 | Risk | Response |
 |---|---|
 | Users tire of data entry | Four-field quick add, Duplicate, autocomplete; CSV import first in 1.1 |
-| Valuations go stale | Review reminders and one-tap value updates |
+| Values go stale | Accepted: they are the collector's own estimates, each kept with its date |
 | Photo storage grows quickly | On-device compression, six-photo limit, usage monitoring |
 | Private data leaks | Database-level permissions, private files, tests on every change |
 | Scope grows before launch | New ideas go to 1.1 unless a milestone cannot be completed without them |
@@ -303,8 +304,11 @@ That is roughly 4.5 hours of build time, one milestone at a time with your revie
 |---|---|
 | Audience | Personal project for now; the design leaves room to open it to others |
 | Sign-in | Username, email and password with email verification; Google later |
-| Shipping and fees | Optional on every item |
+| Shipping and fees | Part of the one price field |
+| Unnecessary steps | Removed on 28 December 2026: collections, favorites, where an item is kept, box condition, character, product line, seller, cancelled pre-orders, value dates |
 | Pre-orders | Main feature of the first version, with their own section |
+| Profit and loss | Removed on 28 December 2026: too tiring to keep accurate. Total value is the focus |
+| Categories | Anyone can add their own from the first version |
 
 ## Sources
 

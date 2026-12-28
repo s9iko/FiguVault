@@ -4,9 +4,7 @@ import clsx from "clsx";
 import { LayoutGrid, List, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { categories } from "@/lib/categories";
-import { today } from "@/lib/dates";
-import { itemProfit, itemValue, needsReview } from "@/lib/finance";
+import { itemValue } from "@/lib/finance";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
 import { EmptyState, Page, PageHeader } from "./page-header";
@@ -18,16 +16,15 @@ const sorts: Record<string, { label: string; compare: (a: Item, b: Item) => numb
   newest: { label: "Recently added", compare: (a, b) => b.createdAt.localeCompare(a.createdAt) },
   name: { label: "Name", compare: (a, b) => a.name.localeCompare(b.name) },
   value: { label: "Highest value", compare: (a, b) => last(itemValue(b)) - last(itemValue(a)) || 0 },
-  profit: { label: "Biggest gain", compare: (a, b) => last(itemProfit(b)) - last(itemProfit(a)) || 0 },
 };
 
 const matches = (item: Item, query: string) => {
-  const text = [item.name, item.character, item.series, item.manufacturer, item.productLine, item.location].join(" ").toLowerCase();
+  const text = [item.name, item.maker, item.series, item.notes, ...Object.values(item.attributes)].join(" ").toLowerCase();
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 };
 
 export function VaultBrowser() {
-  const { items } = useVault();
+  const { items, categories } = useVault();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const filter = params.get("show") ?? "all";
@@ -47,11 +44,9 @@ export function VaultBrowser() {
   }
 
   const owned = items.filter((item) => item.status === "owned");
-  const now = today();
   const filters = [
     { id: "all", label: "All", test: () => true },
-    { id: "favorites", label: "Favorites", test: (item: Item) => item.isFavorite },
-    { id: "review", label: "Needs a value", test: (item: Item) => needsReview(item, now) },
+    { id: "unvalued", label: "Not valued yet", test: (item: Item) => itemValue(item) === null },
     ...categories.map(({ id, name }) => ({ id, label: name, test: (item: Item) => item.categoryId === id })),
   ].filter(({ id, test }) => id === "all" || id === filter || owned.some(test));
   const active = filters.find(({ id }) => id === filter) ?? filters[0];
@@ -61,7 +56,7 @@ export function VaultBrowser() {
     return (
       <Page>
         <PageHeader title="Vault" />
-        <EmptyState title="Your vault is empty" body="Add your first figure. A name and category are enough to start.">
+        <EmptyState title="Your vault is empty" body="Add the first thing you collect. A name and category are enough to start.">
           <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
         </EmptyState>
       </Page>
@@ -80,7 +75,7 @@ export function VaultBrowser() {
           <div className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_16rem] lg:max-w-md">
             <Search aria-hidden size={18} strokeWidth={1.5} className="absolute top-1/2 left-5 -translate-y-1/2 text-soft" />
             <input
-              type="search" aria-label="Search your vault" placeholder="Search name, series or maker" value={query}
+              type="search" aria-label="Search your vault" placeholder="Search your vault" value={query}
               onChange={(event) => search(event.target.value)}
               className="h-12 w-full rounded-full border border-white/20 bg-white/6 pr-5 pl-12 transition-colors duration-200 placeholder:text-soft hover:border-white/35 focus:border-ivory focus:outline-none"
             />
@@ -106,7 +101,7 @@ export function VaultBrowser() {
             <button
               key={id} type="button" aria-pressed={id === active.id} onClick={() => setParam("show", id, "all")}
               className={clsx(
-                "h-11 shrink-0 rounded-full px-5 text-left text-[0.9375rem] whitespace-nowrap transition-colors duration-200",
+                "h-11 shrink-0 truncate rounded-full px-5 text-left text-[0.9375rem] transition-colors duration-200",
                 id === active.id ? "bg-ivory text-obsidian" : "bg-white/6 text-soft hover:text-ivory lg:bg-transparent lg:hover:bg-white/6",
               )}
             >

@@ -1,12 +1,12 @@
 import clsx from "clsx";
 import { describeDue, today } from "@/lib/dates";
-import { isDueSoon, itemBalance, itemCost } from "@/lib/finance";
+import { isDueSoon, itemBalance } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import type { Item } from "@/lib/types";
 
 /** Balance, due date and how much of the price is paid. */
 export function PreorderProgress({ item, large = false }: { item: Item; large?: boolean }) {
-  const cost = itemCost(item);
+  const cost = item.price;
   const balance = itemBalance(item);
   const share = cost ? Math.min(1, item.paid / cost) : balance === 0 ? 1 : 0;
   const dueSoon = isDueSoon(item, today());

@@ -8,18 +8,6 @@ export function formatPeso(amount: Centavos): string {
   return (amount % 100 === 0 ? whole : exact).format(amount / 100);
 }
 
-/** Always carries a sign, so gain and loss never rely on color */
-export function formatSigned(amount: Centavos): string {
-  if (amount === 0) return formatPeso(0);
-  return `${amount > 0 ? "+" : "\u2212"}${formatPeso(Math.abs(amount))}`;
-}
-
-export function formatPercent(ratio: number): string {
-  const value = Math.abs(ratio * 100).toFixed(1);
-  if (value === "0.0") return "0.0%";
-  return `${ratio > 0 ? "+" : "\u2212"}${value}%`;
-}
-
 /** Blank gives null. Anything that is not a peso amount gives undefined. */
 export function parsePeso(input: string): Centavos | null | undefined {
   const text = input.replace(/[₱,\s]/g, "");

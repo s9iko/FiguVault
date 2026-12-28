@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { describeDue } from "./dates";
 import * as finance from "./finance";
-import { formatPercent, formatPeso, formatSigned, parsePeso } from "./money";
+import { formatPeso, parsePeso } from "./money";
 import type { Item } from "./types";
 
 const make = (changes: Partial<Item>): Item => ({
-  id: "x", status: "owned", categoryId: "other", name: "Item", character: "", series: "", manufacturer: "",
-  productLine: "", condition: "", boxCondition: "", isFavorite: false, location: "", notes: "",
-  purchaseDate: null, purchasedFrom: "", price: null, shipping: null, fees: null, paid: 0, balanceDueOn: null,
-  expectedRelease: null, arrivedOn: null, valuations: [], attributes: {}, photos: [], collectionIds: [],
+  id: "x", status: "owned", categoryId: "other", name: "Item", maker: "", series: "", condition: "", notes: "",
+  purchaseDate: null, price: null, paid: 0, balanceDueOn: null, expectedRelease: null, valuations: [], attributes: {}, photos: [],
   createdAt: "2026-01-01", ...changes,
 });
 const worth = (amount: number, valuedOn = "2026-12-01") => [{ id: "v", amount, valuedOn }];
@@ -23,21 +21,13 @@ describe("money", () => {
     expect(parsePeso("abc")).toBeUndefined();
     expect(parsePeso("1.234")).toBeUndefined();
   });
-  it("formats pesos, signs and percentages", () => {
+  it("formats pesos", () => {
     expect(formatPeso(1250000)).toBe("₱12,500");
     expect(formatPeso(1250050)).toBe("₱12,500.50");
-    expect(formatSigned(-50000)).toBe("−₱500");
-    expect(formatSigned(50000)).toBe("+₱500");
-    expect(formatPercent(-0.0001)).toBe("0.0%");
   });
 });
 
 describe("item figures", () => {
-  it("treats shipping and fees as optional, but price as unknown when blank", () => {
-    expect(finance.itemCost(make({ price: 1000 }))).toBe(1000);
-    expect(finance.itemCost(make({ price: 1000, shipping: 200, fees: 50 }))).toBe(1250);
-    expect(finance.itemCost(make({ shipping: 200 }))).toBeNull();
-  });
   it("uses the latest valuation, including same-day corrections", () => {
     const valuations = [
       { id: "a", amount: 1, valuedOn: "2026-05-01" },
@@ -47,30 +37,21 @@ describe("item figures", () => {
     ];
     expect(finance.itemValue(make({ valuations }))).toBe(3);
   });
-  it("counts a gift as pure gain with no percentage", () => {
-    const gift = make({ price: 0, valuations: worth(5000) });
-    expect(finance.itemProfit(gift)).toBe(5000);
-    expect(finance.itemReturn(gift)).toBeNull();
-  });
-  it("asks for review when unvalued or stale", () => {
-    expect(finance.needsReview(make({}), "2026-12-28")).toBe(true);
-    expect(finance.needsReview(make({ valuations: worth(1, "2026-01-01") }), "2026-12-28")).toBe(true);
-    expect(finance.needsReview(make({ valuations: worth(1) }), "2026-12-28")).toBe(false);
+  it("keeps no value apart from a value of zero", () => {
+    expect(finance.itemValue(make({}))).toBeNull();
+    expect(finance.itemValue(make({ valuations: worth(0) }))).toBe(0);
   });
 });
 
 describe("collection totals", () => {
-  it("leaves incomplete items out of profit and pre-orders out of everything", () => {
+  it("counts what is valued and leaves pre-orders out", () => {
     const summary = finance.summarize([
       make({ price: 1000, valuations: worth(1500) }),
       make({ price: 2000 }),
       make({ valuations: worth(700) }),
       make({ status: "preordered", price: 9000, valuations: worth(9999) }),
-      make({ status: "cancelled", price: 9000 }),
     ]);
-    expect(summary).toEqual({
-      owned: 3, totalCost: 3000, totalValue: 2200, valued: 2, profit: 500, compared: 1, comparedCost: 1000,
-    });
+    expect(summary).toEqual({ owned: 3, totalCost: 3000, totalValue: 2200, valued: 2 });
   });
 });
 
@@ -80,7 +61,7 @@ describe("pre-orders", () => {
       finance.summarizePreorders([
         make({ status: "preordered", price: 5500, paid: 1000 }),
         make({ status: "preordered", paid: 300 }),
-        make({ status: "cancelled", price: 5500, paid: 500 }),
+        make({ price: 5500, paid: 500 }),
       ]),
     ).toEqual({ count: 2, paid: 1300, owed: 4500, unpriced: 1 });
   });

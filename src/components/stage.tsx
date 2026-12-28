@@ -3,8 +3,9 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { getCategory } from "@/lib/categories";
-import { itemCost, itemValue } from "@/lib/finance";
+import { itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
+import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
 import { ButtonLink } from "./ui/button";
 import { PieceArt } from "./piece";
@@ -20,6 +21,7 @@ export function StageBand() {
 
 /** One piece at a time under the lights. */
 export function Stage({ pieces }: { pieces: Item[] }) {
+  const { categories } = useVault();
   const [index, setIndex] = useState(0);
   const [forward, setForward] = useState(true);
   const position = Math.min(index, pieces.length - 1);
@@ -29,12 +31,10 @@ export function Stage({ pieces }: { pieces: Item[] }) {
     setIndex((position + step + pieces.length) % pieces.length);
   };
   const value = itemValue(item);
-  const cost = itemCost(item);
   const facts = [
     ["Value", value === null ? "Not valued yet" : formatPeso(value)],
-    ["Cost", cost === null ? "Not recorded" : formatPeso(cost)],
-    ["Kept in", item.location],
-  ].filter(([, fact]) => fact);
+    ["Paid", item.price === null ? "Not recorded" : formatPeso(item.price)],
+  ];
   const arrow = "grid size-11 place-items-center rounded-full border border-line transition-colors duration-200 hover:bg-ivory hover:text-obsidian";
 
   return (
@@ -56,7 +56,7 @@ export function Stage({ pieces }: { pieces: Item[] }) {
         <div aria-live="polite">
           <h2 className="title line-clamp-3 text-[2.125rem] sm:text-5xl xl:text-[3.5rem]">{item.name}</h2>
           <p className="mt-3 text-soft">
-            {[item.productLine, item.manufacturer, item.series].filter(Boolean).join(", ") || getCategory(item.categoryId).name}
+            {[item.maker, item.series].filter(Boolean).join(", ") || getCategory(item.categoryId, categories).name}
           </p>
         </div>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">

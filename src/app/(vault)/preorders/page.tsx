@@ -14,19 +14,7 @@ import { useVault } from "@/lib/store";
 export default function PreordersPage() {
   const { items } = useVault();
   const open = sortPreorders(items.filter((item) => item.status === "preordered"));
-  const cancelled = items.filter((item) => item.status === "cancelled");
   const { owed, paid, unpriced } = summarizePreorders(items);
-
-  const past = cancelled.length > 0 && (
-    <details className="mt-8">
-      <summary className="min-h-11 content-center text-soft">Cancelled ({cancelled.length})</summary>
-      <ul className="mt-2 divide-y divide-line">
-        {cancelled.map((item) => (
-          <li key={item.id}><Link href={`/vault/${item.id}`} className="block py-3 underline-offset-4 hover:underline">{item.name}</Link></li>
-        ))}
-      </ul>
-    </details>
-  );
 
   if (open.length === 0) {
     return (
@@ -35,7 +23,6 @@ export default function PreordersPage() {
         <EmptyState title="Nothing on the way" body="Add a pre-order to track its deposit, balance and release month.">
           <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
         </EmptyState>
-        {past}
       </Page>
     );
   }
@@ -73,7 +60,6 @@ export default function PreordersPage() {
               </li>
             ))}
           </ul>
-          {past}
         </div>
       </div>
     </Page>

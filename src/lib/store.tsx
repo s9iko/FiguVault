@@ -1,24 +1,24 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
+import { OTHER, starterCategories, type Category } from "./categories";
 import { today } from "./dates";
-import { itemCost } from "./finance";
-import { createSampleItems, sampleCollections } from "./sample-data";
-import type { Centavos, Collection, Item } from "./types";
+import { createSampleItems, sampleCategories } from "./sample-data";
+import type { Centavos, Item } from "./types";
 
 /**
  * Temporary in-memory data, reset on reload. Every action here becomes a
  * server action when Supabase is connected; screens should not need to change.
  */
 
-export type ItemDraft = Omit<Item, "id" | "createdAt" | "valuations" | "arrivedOn">;
+export type ItemDraft = Omit<Item, "id" | "createdAt" | "valuations">;
 
 const makeId = () => Math.random().toString(36).slice(2, 10);
 const timestamp = () => new Date().toISOString();
 
 function useVaultState() {
   const [items, setItems] = useState<Item[]>(createSampleItems);
-  const [collections, setCollections] = useState<Collection[]>(sampleCollections);
+  const [ownCategories, setOwnCategories] = useState<Category[]>(sampleCategories);
 
   return useMemo(() => {
     const patch = (id: string, change: (item: Item) => Partial<Item>) =>
@@ -26,45 +26,45 @@ function useVaultState() {
 
     return {
       items,
-      collections,
+      ownCategories,
+      /** The user's own first, then the ready-made ones */
+      categories: [...ownCategories, ...starterCategories],
       addItem(draft: ItemDraft, value: Centavos | null) {
         const id = makeId();
         const valuations = value === null ? [] : [{ id: makeId(), amount: value, valuedOn: today() }];
-        setItems((all) => [{ ...draft, id, valuations, arrivedOn: null, createdAt: timestamp() }, ...all]);
+        setItems((all) => [{ ...draft, id, valuations, createdAt: timestamp() }, ...all]);
         return id;
       },
       updateItem: (id: string, draft: ItemDraft) => patch(id, () => draft),
       removeItem: (id: string) => setItems((all) => all.filter((item) => item.id !== id)),
       duplicateItem(source: Item) {
         const id = makeId();
-        setItems((all) => [{ ...source, id, isFavorite: false, createdAt: timestamp() }, ...all]);
+        setItems((all) => [{ ...source, id, createdAt: timestamp() }, ...all]);
         return id;
       },
-      toggleFavorite: (id: string) => patch(id, (item) => ({ isFavorite: !item.isFavorite })),
-      addValuation: (id: string, amount: Centavos, valuedOn: string) =>
-        patch(id, (item) => ({ valuations: [...item.valuations, { id: makeId(), amount, valuedOn }] })),
-      removeValuation: (id: string, valuationId: string) =>
-        patch(id, (item) => ({ valuations: item.valuations.filter((entry) => entry.id !== valuationId) })),
-      recordPayment: (id: string, amount: Centavos) => patch(id, (item) => ({ paid: item.paid + amount })),
-      markArrived: (id: string, fullyPaid: boolean) =>
+      /** A second value on the same day corrects the first. */
+      setValue: (id: string, amount: Centavos) =>
         patch(id, (item) => ({
-          status: "owned",
-          arrivedOn: today(),
-          paid: fullyPaid ? Math.max(item.paid, itemCost(item) ?? 0) : item.paid,
+          valuations: [...item.valuations.filter(({ valuedOn }) => valuedOn !== today()), { id: makeId(), amount, valuedOn: today() }],
         })),
-      cancelPreorder: (id: string) => patch(id, () => ({ status: "cancelled" })),
-      restorePreorder: (id: string) => patch(id, () => ({ status: "preordered" })),
-      addCollection(name: string, description: string) {
-        setCollections((all) => [...all, { id: makeId(), name, description }]);
-      },
-      removeCollection(id: string) {
-        setCollections((all) => all.filter((collection) => collection.id !== id));
-        setItems((all) =>
-          all.map((item) => ({ ...item, collectionIds: item.collectionIds.filter((entry) => entry !== id) })),
+      recordPayment: (id: string, amount: Centavos) => patch(id, (item) => ({ paid: item.paid + amount })),
+      markArrived: (id: string) => patch(id, (item) => ({ status: "owned", paid: Math.max(item.paid, item.price ?? 0) })),
+      /** Adds a category, or replaces the one with the same id. */
+      saveCategory({ id = makeId(), name, fields }: Omit<Category, "id"> & { id?: string }) {
+        setOwnCategories((all) =>
+          all.some((entry) => entry.id === id)
+            ? all.map((entry) => (entry.id === id ? { id, name, fields } : entry))
+            : [...all, { id, name, fields }],
         );
+        return id;
+      },
+      /** Its items move to Other. */
+      removeCategory(id: string) {
+        setOwnCategories((all) => all.filter((entry) => entry.id !== id));
+        setItems((all) => all.map((item) => (item.categoryId === id ? { ...item, categoryId: OTHER } : item)));
       },
     };
-  }, [items, collections]);
+  }, [items, ownCategories]);
 }
 
 const VaultContext = createContext<ReturnType<typeof useVaultState> | null>(null);

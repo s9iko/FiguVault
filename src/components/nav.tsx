@@ -1,16 +1,15 @@
 "use client";
 
 import clsx from "clsx";
-import { Clock3, Folder, House, LayoutGrid, Plus, Settings } from "lucide-react";
+import { Clock3, House, LayoutGrid, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ButtonLink } from "./ui/button";
 
 const links = [
-  { href: "/", label: "Overview", icon: House },
+  { href: "/overview", label: "Overview", icon: House },
   { href: "/vault", label: "Vault", icon: LayoutGrid },
   { href: "/preorders", label: "Pre-orders", icon: Clock3 },
-  { href: "/collections", label: "Collections", icon: Folder },
 ];
 
 export function Wordmark() {
@@ -24,15 +23,16 @@ export function Wordmark() {
 
 export function Nav() {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const [overview, vault, preorders, collections] = links;
+  const isActive = (href: string) => pathname.startsWith(href);
+  const [overview, vault, preorders] = links;
+  const settings = { href: "/settings", label: "Settings", icon: Settings };
 
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-8 z-30 hidden lg:block">
         <div className="mx-auto max-w-[96rem] px-10">
           <div className="smoke pointer-events-auto [--smoke:0.88] grid h-15 grid-cols-[1fr_auto_1fr] items-center rounded-full pr-2 pl-6">
-            <Link href="/" className="w-fit rounded-md"><Wordmark /></Link>
+            <Link href="/overview" className="w-fit rounded-md"><Wordmark /></Link>
             <nav aria-label="Main" className="flex gap-1">
               {links.map(({ href, label }) => (
                 <Link
@@ -56,18 +56,15 @@ export function Nav() {
         </div>
       </header>
 
-      <header className="flex items-center justify-between pt-[max(0.5rem,env(safe-area-inset-top))] pr-3 pb-2 pl-6 lg:hidden">
-        <Link href="/" className="py-2"><Wordmark /></Link>
-        <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full text-soft">
-          <Settings size={20} strokeWidth={1.5} />
-        </Link>
+      <header className="flex pt-[max(0.5rem,env(safe-area-inset-top))] pr-3 pb-2 pl-6 lg:hidden">
+        <Link href="/overview" className="py-2"><Wordmark /></Link>
       </header>
 
       <nav
         aria-label="Main"
         className="smoke [--smoke:0.88] fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 items-center rounded-full p-1.5 lg:hidden"
       >
-        {[overview, vault, null, preorders, collections].map((link) =>
+        {[overview, vault, null, preorders, settings].map((link) =>
           link === null ? (
             <Link
               key="add" href="/add" aria-label="Add item"

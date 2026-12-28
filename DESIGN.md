@@ -10,7 +10,6 @@ colors:
   soft: "#b4b6bd"
   muted: "#a0a2a9"
   ink: "#101113"
-  gain: "#93d6a8"
   loss: "#ffa297"
   ember: "#ffb16b"
   wordmark-gold: "#c6a875"
@@ -84,13 +83,13 @@ It must not look like inventory software, an online shop or a generic dashboard.
 
 ## Colors
 
-Black, white and glass. Color comes from photos and from three meanings.
+Black, white and glass. Color comes from photos and from two meanings.
 
 - **Obsidian** (#0b0b0d): the page.
 - **Surface** (#17181b): fields and solid panels.
 - **Ivory** (#f4f4f6): text, primary buttons, the active state, progress.
 - **Soft** (#b4b6bd) and **Muted** (#a0a2a9): secondary text.
-- **Gain** (#93d6a8) and **Loss** (#ffa297): profit and loss, always with a + or − sign.
+- **Loss** (#ffa297): errors and delete buttons.
 - **Ember** (#ffb16b): something is due soon or needs attention. Nothing else.
 - **Wordmark gold** (#c6a875): the wordmark only.
 
@@ -121,14 +120,23 @@ Buttons, filters and navigation are full pills. Fields are 1rem, cards 1.75rem, 
 
 ## Components
 
-- **Stage:** pale lit area with a band of light behind the piece. Used for the Overview, the value or pre-order panel on an item, and sign-in.
-- **Piece card:** a photo filling a tall rounded case, with name, maker and value on a glass label. Favorites carry a star.
+- **Stage:** pale lit area with a band of light behind the piece. Used for the Overview, the value or pre-order panel on an item, sign-in, and the value section of the landing page.
+- **Piece card:** a photo filling a tall rounded case, with name, maker and value on a glass label.
 - **Empty case:** dark, softly lit, "No photo yet". Never an illustration.
 - **Navigation:** a floating glass bar on top for desktop, a glass pill at the bottom for phones. Active item has a white tint.
 - **Buttons:** primary is solid Ivory, secondary is Elevated, quiet has no fill. All are at least 44px tall.
 - **Fields:** Surface fill with a thin border that turns Ivory on focus and Loss on error, with the message below.
 - **Sheets:** from the bottom on phones, centered on larger screens.
 - **Motion:** pieces turn into the light on the stage (620ms). Everything else is 200 to 300ms. Reduced motion is respected.
+
+## Landing Page
+
+The landing page (`/`) uses the app's own type, colors, glass, pills and panels. It adds two things:
+
+- **Ribbon:** the stage's band of light, folded like cloth, behind the first and last screens. It drifts slowly and stays still with reduced motion. Keep it clear of text.
+- **"What do you collect?":** a large text field over a working vault on sample data, labeled as an example. Typing or picking a category changes the vault, and an unknown one gets a place of its own. It stands in for photos.
+
+Its one stage is the value section.
 
 ## Do's and Don'ts
 

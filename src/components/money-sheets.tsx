@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { today } from "@/lib/dates";
 import { itemBalance, itemValue } from "@/lib/finance";
 import { formatPeso, parsePeso, toInput } from "@/lib/money";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
 import { Button } from "./ui/button";
-import { MoneyField, TextField } from "./ui/field";
+import { MoneyField } from "./ui/field";
 import { Sheet } from "./ui/sheet";
 
 export function ValueSheet({ item, trigger }: { item: Item; trigger: React.ReactNode }) {
-  const { addValuation } = useVault();
+  const { setValue } = useVault();
   const [error, setError] = useState<string>();
   const current = itemValue(item);
   return (
@@ -21,10 +20,9 @@ export function ValueSheet({ item, trigger }: { item: Item; trigger: React.React
           className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const amount = parsePeso(String(data.get("amount")));
+            const amount = parsePeso(String(new FormData(event.currentTarget).get("amount")));
             if (amount == null) return setError("Enter an amount in pesos, such as 4,850.");
-            addValuation(item.id, amount, String(data.get("valuedOn")) || today());
+            setValue(item.id, amount);
             setError(undefined);
             close();
           }}
@@ -33,7 +31,6 @@ export function ValueSheet({ item, trigger }: { item: Item; trigger: React.React
             label="What is it worth now?" name="amount" autoFocus error={error}
             hint={current === null ? undefined : `Last value: ${formatPeso(current)}`}
           />
-          <TextField label="As of" name="valuedOn" type="date" defaultValue={today()} max={today()} />
           <Button type="submit" variant="primary" className="w-full">Save value</Button>
         </form>
       )}
@@ -74,25 +71,12 @@ export function PaymentSheet({ item, trigger }: { item: Item; trigger: React.Rea
 export function ArrivedSheet({ item, trigger }: { item: Item; trigger: React.ReactNode }) {
   const { markArrived } = useVault();
   const balance = itemBalance(item);
-  const owes = balance !== null && balance > 0;
   return (
     <Sheet
-      trigger={trigger}
-      title={owes ? "Has the balance been paid?" : "Move to your vault?"}
-      description={owes ? `${formatPeso(balance)} is still unpaid on ${item.name}.` : `${item.name} will be added to the items you own.`}
+      trigger={trigger} title="Move to your vault?"
+      description={balance ? `${item.name} will be added to the items you own, and its ${formatPeso(balance)} balance marked as paid.` : `${item.name} will be added to the items you own.`}
     >
-      {(close) => {
-        const finish = (paid: boolean) => {
-          close();
-          markArrived(item.id, paid);
-        };
-        return (
-          <div className="grid gap-3">
-            <Button variant="primary" onClick={() => finish(true)}>{owes ? "Yes, fully paid" : "Mark as arrived"}</Button>
-            {owes && <Button onClick={() => finish(false)}>Not yet, keep the balance</Button>}
-          </div>
-        );
-      }}
+      {(close) => <Button variant="primary" className="w-full" onClick={() => { close(); markArrived(item.id); }}>Mark as arrived</Button>}
     </Sheet>
   );
 }

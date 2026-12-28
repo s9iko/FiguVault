@@ -8,10 +8,21 @@ export type FieldDefinition = {
 
 export type Category = { id: string; name: string; fields: FieldDefinition[] };
 
-const scale: FieldDefinition = { key: "scale", label: "Scale", type: "text" };
-const height: FieldDefinition = { key: "height", label: "Height", type: "number", unit: "cm" };
+export const OTHER = "other";
 
-export const categories: Category[] = [
+const text = (key: string, label: string): FieldDefinition => ({ key, label, type: "text" });
+const scale = text("scale", "Scale");
+const year: FieldDefinition = { key: "year", label: "Year", type: "number" };
+const grade = text("grade", "Grade");
+
+/** Ready-made categories. People add their own beside these; see `saveCategory` in the store. */
+export const starterCategories: Category[] = [
+  { id: "trading-cards", name: "Trading cards", fields: [text("set", "Set"), text("card-number", "Card number"), grade] },
+  { id: "coins", name: "Coins and banknotes", fields: [year, text("country", "Country"), grade] },
+  { id: "sneakers", name: "Sneakers", fields: [text("size", "Size"), text("colorway", "Colorway"), text("style-code", "Style code")] },
+  { id: "watches", name: "Watches", fields: [text("reference", "Reference"), text("movement", "Movement"), year] },
+  { id: "vinyl-records", name: "Vinyl records", fields: [text("artist", "Artist"), text("pressing", "Pressing"), year] },
+  { id: "comics", name: "Comics", fields: [text("issue", "Issue"), year, grade] },
   {
     id: "action-figures",
     name: "Action figures",
@@ -19,75 +30,53 @@ export const categories: Category[] = [
       scale,
       { key: "release", label: "Release", type: "choice", options: ["First run", "Reissue", "Exclusive"] },
       { key: "accessories", label: "Accessories complete", type: "yesno" },
-      { key: "joints", label: "Joints", type: "choice", options: ["Tight", "Slightly loose", "Loose"] },
     ],
+  },
+  {
+    id: "statues",
+    name: "Statues and scale figures",
+    fields: [scale, text("edition", "Edition"), { key: "height", label: "Height", type: "number", unit: "cm" }],
   },
   {
     id: "funko-pops",
     name: "Funko Pops",
     fields: [
       { key: "pop-number", label: "Pop number", type: "number" },
-      { key: "sub-line", label: "Sub-line", type: "text" },
-      { key: "sticker", label: "Exclusive sticker", type: "text" },
+      text("sticker", "Exclusive sticker"),
       { key: "chase", label: "Chase", type: "yesno" },
-      { key: "protector", label: "In a protector", type: "yesno" },
-    ],
-  },
-  {
-    id: "statues",
-    name: "Statues",
-    fields: [
-      scale,
-      { key: "material", label: "Material", type: "text" },
-      { key: "edition-size", label: "Edition size", type: "number" },
-      { key: "edition-number", label: "Edition number", type: "number" },
-      height,
-    ],
-  },
-  {
-    id: "scale-figures",
-    name: "Scale figures",
-    fields: [
-      scale,
-      { key: "sculptor", label: "Sculptor", type: "text" },
-      height,
-      { key: "bonus", label: "Bonus part included", type: "yesno" },
     ],
   },
   {
     id: "model-kits",
     name: "Model kits",
     fields: [
-      { key: "grade", label: "Grade", type: "choice", options: ["HG", "RG", "MG", "PG", "SD", "Other"] },
+      { key: "kit-grade", label: "Grade", type: "choice", options: ["HG", "RG", "MG", "PG", "SD", "Other"] },
       scale,
       { key: "build", label: "Build status", type: "choice", options: ["Unbuilt", "In progress", "Built"] },
-      { key: "finish", label: "Paint and finish", type: "text" },
     ],
   },
   {
     id: "designer-toys",
     name: "Designer toys",
-    fields: [
-      { key: "artist", label: "Artist", type: "text" },
-      { key: "size", label: "Size", type: "text" },
-      { key: "colorway", label: "Colorway", type: "text" },
-      { key: "secret", label: "Secret or chase", type: "yesno" },
-    ],
+    fields: [text("artist", "Artist"), text("size", "Size"), { key: "secret", label: "Secret or chase", type: "yesno" }],
   },
-  { id: "other", name: "Other", fields: [] },
+  { id: OTHER, name: "Other", fields: [] },
 ];
 
-export const getCategory = (id: string) =>
-  categories.find((category) => category.id === id) ?? categories[categories.length - 1];
+export const getCategory = (id: string, categories: Category[]): Category =>
+  categories.find((category) => category.id === id) ?? { id: OTHER, name: "Other", fields: [] };
 
-export const conditions = ["Sealed", "Opened, complete", "On display", "Incomplete", "Damaged"];
-export const boxConditions = ["Mint", "Good", "Worn", "Damaged", "No box"];
+/**
+ * "Year, Grade" becomes two text fields. The key comes from the label, so removing
+ * a detail and adding it back brings its values back too.
+ */
+export function parseDetails(text: string): FieldDefinition[] {
+  const fields = new Map<string, FieldDefinition>();
+  for (const label of text.split(",").map((part) => part.trim()).filter(Boolean)) {
+    const key = `own:${label.toLowerCase()}`;
+    if (!fields.has(key)) fields.set(key, { key, label, type: "text" });
+  }
+  return [...fields.values()];
+}
 
-export const manufacturerSuggestions = [
-  "Bandai Spirits", "Medicom Toy", "Kaiyodo", "Good Smile Company", "Max Factory", "Hot Toys",
-  "Funko", "Prime 1 Studio", "Sideshow", "Alter", "Kotobukiya", "Pop Mart", "Banpresto",
-];
-export const lineSuggestions = [
-  "S.H.Figuarts", "MAFEX", "Revoltech", "figma", "Nendoroid", "Movie Masterpiece", "Pop!",
-  "Master Grade", "Real Grade", "Perfect Grade", "Metal Build", "Robot Spirits",
-];
+export const conditions = ["Sealed", "Like new", "Good", "Worn", "Damaged"];

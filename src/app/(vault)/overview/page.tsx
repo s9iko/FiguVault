@@ -2,17 +2,13 @@
 
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { ValueSheet } from "@/components/money-sheets";
 import { EmptyState, Page, PageHeader } from "@/components/page-header";
-import { Profit } from "@/components/profit";
 import { PieceArt, PieceCard } from "@/components/piece";
 import { Stage, StageCut } from "@/components/stage";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { getCategory } from "@/lib/categories";
-import { describeDue, formatDate, formatMonth, today } from "@/lib/dates";
-import {
-  isDueSoon, itemBalance, latestValuation, needsReview, sortPreorders, summarize, summarizePreorders, valueByCategory,
-} from "@/lib/finance";
+import { describeDue, formatMonth, today } from "@/lib/dates";
+import { isDueSoon, itemBalance, itemValue, sortPreorders, summarize, summarizePreorders, valueByCategory } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import { useVault } from "@/lib/store";
 
@@ -27,24 +23,23 @@ function More({ href, children }: { href: string; children: React.ReactNode }) {
 }
 
 export default function OverviewPage() {
-  const { items } = useVault();
+  const { items, categories } = useVault();
   const now = today();
   const total = summarize(items);
   const preorders = summarizePreorders(items);
   const upcoming = sortPreorders(items.filter((item) => item.status === "preordered")).slice(0, 3);
-  const review = items.filter((item) => needsReview(item, now));
   const breakdown = valueByCategory(items);
   const owned = items.filter((item) => item.status === "owned").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const recent = owned.slice(0, 4);
-  // Favorites first, then the newest. With nothing owned yet, show what is coming.
-  const onDisplay = [...owned].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite)).slice(0, 6);
+  // The most valuable pieces. With nothing owned yet, show what is coming.
+  const onDisplay = [...owned].sort((a, b) => (itemValue(b) ?? -1) - (itemValue(a) ?? -1)).slice(0, 6);
   const pieces = onDisplay.length > 0 ? onDisplay : upcoming;
 
   if (items.length === 0) {
     return (
       <Page>
         <PageHeader title="Overview" />
-        <EmptyState title="Start your vault" body="Add a figure, kit or statue and its cost and value will show up here.">
+        <EmptyState title="Start your vault" body="Add anything you collect and what it's worth will show up here.">
           <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
         </EmptyState>
       </Page>
@@ -58,19 +53,14 @@ export default function OverviewPage() {
         <Stage pieces={pieces} />
 
         <StageCut>
-          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-[1.5fr_1.3fr_1fr_auto] xl:gap-x-7">
+          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-[1.8fr_1fr_auto] xl:gap-x-7">
             <div className="col-span-2 sm:col-span-1">
               <dt className="text-sm text-soft">Estimated collection value</dt>
               <dd className="mt-1 text-5xl leading-none font-light tracking-tight tabular-nums sm:text-[2.5rem]">{formatPeso(total.totalValue)}</dd>
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-sm text-soft">Profit or loss</dt>
-              <dd className="mt-1.5 text-lg whitespace-nowrap">
-                <Profit amount={total.compared ? total.profit : null} ratio={total.comparedCost ? total.profit / total.comparedCost : null} />
-                {total.compared === 0 && "Not available yet"}
-              </dd>
-              {total.compared < total.owned && (
-                <dd className="mt-0.5 text-[0.8125rem] text-muted">Based on {total.compared} of {total.owned} items</dd>
+              {total.valued < total.owned && (
+                <dd className="mt-2 text-sm text-muted">
+                  <Link href="/vault?show=unvalued" className="underline-offset-4 hover:text-ivory hover:underline">Based on {total.valued} of {total.owned} items</Link>
+                </dd>
               )}
             </div>
             <div>
@@ -141,7 +131,7 @@ export default function OverviewPage() {
               {breakdown.map(({ categoryId, value }) => (
                 <li key={categoryId}>
                   <Link href={`/vault?show=${categoryId}`} className="group relative flex min-h-16 items-center justify-between gap-4 border-b border-line text-lg transition-colors hover:border-white/40">
-                    <span>{getCategory(categoryId).name}</span>
+                    <span>{getCategory(categoryId, categories).name}</span>
                     <span className="flex items-center gap-3 tabular-nums">
                       {formatPeso(value)}
                       <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} className="text-soft transition-colors group-hover:text-ivory" />
@@ -153,30 +143,6 @@ export default function OverviewPage() {
                   </Link>
                 </li>
               ))}
-            </ul>
-          </section>
-        )}
-
-        {review.length > 0 && (
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-            <div>
-              <h2 className={heading}>Needs a value</h2>
-              <div className="mt-6"><More href="/vault?show=review">See all</More></div>
-            </div>
-            <ul className="space-y-2.5">
-              {review.slice(0, 3).map((item) => {
-                const latest = latestValuation(item);
-                return (
-                  <li key={item.id} className="flex items-center gap-3 rounded-[1.75rem] border border-line bg-surface p-2.5 pr-4 sm:gap-4">
-                    <PieceArt item={item} className="size-18 shrink-0 rounded-[1.25rem]" />
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/vault/${item.id}`} className="block truncate font-medium underline-offset-4 hover:underline">{item.name}</Link>
-                      <p className="mt-0.5 truncate text-sm text-soft">{latest ? `Last valued ${formatDate(latest.valuedOn)}` : "Never valued"}</p>
-                    </div>
-                    <ValueSheet item={item} trigger={<Button>Update</Button>} />
-                  </li>
-                );
-              })}
             </ul>
           </section>
         )}

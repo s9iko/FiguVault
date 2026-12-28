@@ -3,12 +3,7 @@ import type { Centavos, Item, Valuation } from "./types";
 
 /** The rules in docs/PROJECT_PLAN.md, section 7. */
 
-const REVIEW_AFTER_DAYS = 183;
 const DUE_SOON_DAYS = 14;
-
-/** Unknown without a price. Blank shipping and fees add nothing. */
-export const itemCost = (item: Item): Centavos | null =>
-  item.price === null ? null : item.price + (item.shipping ?? 0) + (item.fees ?? 0);
 
 /** Latest date wins; on the same date, the one recorded last. */
 export const latestValuation = (item: Item): Valuation | null =>
@@ -19,28 +14,8 @@ export const latestValuation = (item: Item): Valuation | null =>
 
 export const itemValue = (item: Item): Centavos | null => latestValuation(item)?.amount ?? null;
 
-export function itemProfit(item: Item): Centavos | null {
-  const cost = itemCost(item);
-  const value = itemValue(item);
-  return cost === null || value === null ? null : value - cost;
-}
-
-export function itemReturn(item: Item): number | null {
-  const cost = itemCost(item);
-  const profit = itemProfit(item);
-  return profit === null || !cost ? null : profit / cost;
-}
-
-export function needsReview(item: Item, now: string): boolean {
-  if (item.status !== "owned") return false;
-  const latest = latestValuation(item);
-  return latest === null || daysBetween(latest.valuedOn, now) > REVIEW_AFTER_DAYS;
-}
-
-export function itemBalance(item: Item): Centavos | null {
-  const cost = itemCost(item);
-  return cost === null ? null : Math.max(0, cost - item.paid);
-}
+export const itemBalance = (item: Item): Centavos | null =>
+  item.price === null ? null : Math.max(0, item.price - item.paid);
 
 export const isDueSoon = (item: Item, now: string) =>
   item.status === "preordered" &&
@@ -50,22 +25,13 @@ export const isDueSoon = (item: Item, now: string) =>
 
 export function summarize(items: Item[]) {
   const owned = items.filter((item) => item.status === "owned");
-  const summary = {
-    owned: owned.length, totalCost: 0, totalValue: 0, valued: 0,
-    profit: 0, compared: 0, comparedCost: 0,
-  };
+  const summary = { owned: owned.length, totalCost: 0, totalValue: 0, valued: 0 };
   for (const item of owned) {
-    const cost = itemCost(item);
     const value = itemValue(item);
-    if (cost !== null) summary.totalCost += cost;
+    summary.totalCost += item.price ?? 0;
     if (value !== null) {
       summary.totalValue += value;
       summary.valued += 1;
-    }
-    if (cost !== null && value !== null) {
-      summary.profit += value - cost;
-      summary.comparedCost += cost;
-      summary.compared += 1;
     }
   }
   return summary;
@@ -77,7 +43,7 @@ export function summarizePreorders(items: Item[]) {
     count: open.length,
     paid: open.reduce((sum, item) => sum + item.paid, 0),
     owed: open.reduce((sum, item) => sum + (itemBalance(item) ?? 0), 0),
-    unpriced: open.filter((item) => itemCost(item) === null).length,
+    unpriced: open.filter((item) => item.price === null).length,
   };
 }
 

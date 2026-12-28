@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { ChevronRight, ImageOff } from "lucide-react";
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { memo, ViewTransition } from "react";
 import { itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import { photoUrl } from "@/lib/photos";
@@ -10,6 +10,7 @@ import type { Item } from "@/lib/types";
 const maker = (item: Item) => item.maker || item.series;
 
 function Worth({ item }: { item: Item }) {
+  if (item.status === "preordered") return <span className="text-soft">Pre-order</span>;
   const value = itemValue(item);
   return value === null ? <span className="text-soft">Not valued yet</span> : formatPeso(value);
 }
@@ -35,8 +36,8 @@ export function PieceArt({ item, photo = item.photos[0], label = false, full = f
   );
 }
 
-/** Set `morph` on one card per item per page; transition names must be unique. */
-export function PieceCard({ item, morph = false }: { item: Item; morph?: boolean }) {
+/** Set `morph` on one card per item per page; transition names must be unique. Remembered, so typing a search does not redraw every card. */
+export const PieceCard = memo(function PieceCard({ item, morph = false }: { item: Item; morph?: boolean }) {
   const art = <PieceArt item={item} label className="aspect-square rounded-well sm:aspect-[4/5]" />;
   return (
     <Link
@@ -51,9 +52,9 @@ export function PieceCard({ item, morph = false }: { item: Item; morph?: boolean
       </div>
     </Link>
   );
-}
+});
 
-export function PieceRow({ item }: { item: Item }) {
+export const PieceRow = memo(function PieceRow({ item }: { item: Item }) {
   return (
     <Link href={`/vault/${item.id}`} className="slab group flex items-center gap-3 rounded-2xl p-2 pr-4 transition duration-200 hover:brightness-135 sm:gap-4 sm:pr-5">
       <PieceArt item={item} className="size-16 shrink-0 rounded-xl" />
@@ -65,4 +66,4 @@ export function PieceRow({ item }: { item: Item }) {
       <ChevronRight aria-hidden size={18} strokeWidth={1.75} className="hidden shrink-0 text-soft transition-transform duration-300 ease-out group-hover:translate-x-1 sm:block" />
     </Link>
   );
-}
+});

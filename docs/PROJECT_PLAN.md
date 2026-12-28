@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things is next (M4).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4) works on that data. Finance is next (M5).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -149,7 +149,7 @@ erDiagram
 6. **A pre-order is an item with a different status**, not a separate record. Its photos, details and price carry over when it arrives, with nothing to re-enter.
 7. **The shared catalog has a clear path in.** A future nullable `product_id` on `items` can link to it without restructuring existing data.
 
-Index `items` on `user_id` combined with status, category, value and created date. Basic text search across name, maker, series, notes and category details is enough at personal scale.
+Index `items` on `user_id` combined with status, category, value and created date. Search, filters and sorting run in the browser (`src/lib/search.ts`), because the vault is already loaded there. Search covers name, maker, series, notes, condition, category and its details, ignores accents and punctuation, and lists matching pre-orders below the vault's own items.
 
 ## 6. Flexible cataloging
 
@@ -263,7 +263,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M3 are built, and M4 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M4 are built, and M5 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

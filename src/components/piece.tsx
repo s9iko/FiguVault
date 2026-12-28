@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
+import { photoUrl } from "@/lib/photos";
 import type { Item } from "@/lib/types";
 
 const maker = (item: Item) => item.maker || item.series;
@@ -13,15 +14,15 @@ function Worth({ item }: { item: Item }) {
   return value === null ? <span className="text-soft">Not valued yet</span> : formatPeso(value);
 }
 
-/** The well a piece sits in: its cover photo, or empty. `className` sets the size and corners. */
-export function PieceArt({ item, photo = item.photos[0], label = false, className }: { item: Item; photo?: string; label?: boolean; className?: string }) {
+/** The well a piece sits in: its cover photo, or empty. `className` sets the size and corners; `full` is for wells wider than a grid card. */
+export function PieceArt({ item, photo = item.photos[0], label = false, full = false, className }: { item: Item; photo?: string; label?: boolean; full?: boolean; className?: string }) {
   return (
     <span className={clsx("well relative grid place-items-center overflow-hidden", className)}>
       {photo ? (
         // Photos are already resized before upload, so next/image adds nothing
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={photo} alt={item.name}
+          src={photoUrl(photo, full ? "full" : "thumb")} alt={item.name} loading={full ? undefined : "lazy"}
           className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       ) : (

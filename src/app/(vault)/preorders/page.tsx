@@ -44,7 +44,7 @@ export default function PreordersPage() {
         {open.map((item) => (
           <PreorderCard
             key={item.id} item={item} href={`/vault/${item.id}`}
-            art={<Link href={`/vault/${item.id}`} aria-hidden tabIndex={-1} className="group block"><PieceArt item={item} label className="h-52 rounded-well sm:h-64" /></Link>}
+            art={<Link href={`/vault/${item.id}`} aria-hidden tabIndex={-1} className="group block"><PieceArt item={item} full label className="h-52 rounded-well sm:h-64" /></Link>}
           >
             <div className="mt-6 grid gap-2">
               {itemBalance(item) !== 0 && <PaymentSheet item={item} trigger={<Button>Record payment</Button>} />}

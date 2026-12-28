@@ -103,7 +103,7 @@ export function OverviewShowcase({ pieces, upcoming }: { pieces: Item[]; upcomin
       >
         <Link href={`/vault/${item.id}`} aria-hidden tabIndex={-1} className="group grid min-h-0 flex-1 overflow-hidden rounded-well">
           <span key={item.id} style={{ "--turn": forward ? "7%" : "-7%" } as React.CSSProperties} className="animate-turn grid">
-            <PieceArt item={item} label className="rounded-well" />
+            <PieceArt item={item} full label className="rounded-well" />
           </span>
         </Link>
       </FrontCard>

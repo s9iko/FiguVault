@@ -6,6 +6,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every page, but not build output or static files
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?)$).*)"],
+  // Every page, but not build output, static files or photos, which check the session themselves
+  matcher: ["/((?!_next/static|_next/image|photos/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|glb|woff2?)$).*)"],
 };

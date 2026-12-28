@@ -2,9 +2,11 @@
 
 import clsx from "clsx";
 import { ChevronDown, ImagePlus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { conditions, getCategory, type FieldDefinition } from "@/lib/categories";
 import { parsePeso, toInput } from "@/lib/money";
+import { resizePhoto, uploadPhotos, type PhotoFiles } from "@/lib/photo-upload";
+import { MAX_PHOTOS, photoUrl } from "@/lib/photos";
 import { useVault } from "@/lib/store";
 import type { Centavos, Item } from "@/lib/types";
 import { useSave } from "@/lib/use-save";
@@ -13,9 +15,9 @@ import { CategorySheet } from "./category-sheet";
 import { Button, IconButton } from "./ui/button";
 import { FormError, MoneyField, SelectField, TextArea, TextField } from "./ui/field";
 
-const MAX_PHOTOS = 6;
-/** Photo storage arrives with M3 */
-const canSavePhotos = false;
+/** `added` is only there until the photo is saved: its files, and a link to show it with */
+type FormPhoto = { id: string; added?: { files: PhotoFiles; preview: string } };
+
 const moneyFields = ["price", "paid", "value"] as const;
 const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
@@ -50,7 +52,10 @@ export function ItemForm({
   const [status, setStatus] = useState(item?.status ?? "owned");
   // A new item starts with the category of the last one added
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? items[0]?.categoryId ?? "");
-  const [photos, setPhotos] = useState(item?.photos ?? []);
+  const [photos, setPhotos] = useState<FormPhoto[]>(() => (item?.photos ?? []).map((id) => ({ id })));
+  const [preparing, setPreparing] = useState(false);
+  const [photoError, setPhotoError] = useState<string>();
+  const previews = useRef<string[]>([]);
   const [showDetails, setShowDetails] = useState(item !== undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -58,9 +63,30 @@ export function ItemForm({
   const isPreorder = status === "preordered";
   const suggest = (key: "maker" | "series") => [...new Set(items.map((entry) => entry[key]).filter(Boolean))].sort();
 
-  function addPhotos(files: FileList | null) {
-    const images = [...(files ?? [])].filter((file) => file.type.startsWith("image/"));
-    setPhotos((all) => [...all, ...images.map((file) => URL.createObjectURL(file))].slice(0, MAX_PHOTOS));
+  useEffect(() => {
+    const urls = previews.current;
+    return () => urls.splice(0).forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  async function addPhotos(files: File[]) {
+    if (files.length === 0) return;
+    const room = MAX_PHOTOS - photos.length;
+    const problems = files.length > room ? [`An item can have ${MAX_PHOTOS} photos, so only the first ${room} you chose ${room === 1 ? "was" : "were"} used.`] : [];
+    setPhotoError(undefined);
+    setPreparing(true);
+    // One at a time: a phone can run out of memory opening several large photos at once
+    for (const file of files.slice(0, room)) {
+      try {
+        const resized = await resizePhoto(file);
+        const preview = URL.createObjectURL(resized.full);
+        previews.current.push(preview);
+        setPhotos((all) => [...all, { id: crypto.randomUUID(), added: { files: resized, preview } }]);
+      } catch {
+        problems.push(`${file.name} couldn't be opened. Save it as a JPEG and add it again.`);
+      }
+    }
+    setPhotoError(problems.join(" ") || undefined);
+    setPreparing(false);
   }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -90,7 +116,7 @@ export function ItemForm({
     for (const field of category.fields) attributes[field.key] = text(`attribute:${field.key}`);
 
     const draft: ItemDraft = {
-      status, categoryId, attributes,
+      status, categoryId, attributes, photos: photos.map(({ id }) => id),
       name: text("name"), maker: text("maker"), series: text("series"),
       condition: text("condition"), notes: text("notes"),
       purchaseDate: text("purchaseDate") || null, price: money.price,
@@ -98,17 +124,24 @@ export function ItemForm({
       balanceDueOn: isPreorder ? text("balanceDueOn") || null : (item?.balanceDueOn ?? null),
       expectedRelease: isPreorder ? text("expectedRelease") || null : (item?.expectedRelease ?? null),
     };
-    saving.save(() => save(draft, money.value), onSaved);
+    saving.save(async () => {
+      try {
+        await uploadPhotos(photos.flatMap(({ id, added }) => (added ? [{ id, files: added.files }] : [])));
+      } catch {
+        return { error: "Your photos didn't upload, so nothing was saved. Check your connection and try again." };
+      }
+      return save(draft, money.value);
+    }, onSaved);
   }
 
   return (
     <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-[22rem_minmax(0,44rem)] lg:gap-16">
-      <div className="lg:sticky lg:top-32 lg:self-start">
+      <div className="space-y-3 lg:sticky lg:top-32 lg:self-start">
         <div role="group" aria-label="Photos" className="front-card grid grid-cols-3 gap-2 rounded-box p-2">
           {photos.map((photo, index) => (
-            <div key={photo} className={clsx("relative overflow-hidden", index === 0 ? "col-span-3 aspect-[4/5] rounded-well max-lg:aspect-square" : "aspect-square rounded-lg")}>
+            <div key={photo.id} className={clsx("relative overflow-hidden", index === 0 ? "col-span-3 aspect-[4/5] rounded-well max-lg:aspect-square" : "aspect-square rounded-lg")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo} alt={index === 0 ? "Cover photo" : `Photo ${index + 1}`} className="size-full object-cover" />
+              <img src={photo.added?.preview ?? photoUrl(photo.id, index === 0 ? "full" : "thumb")} alt={index === 0 ? "Cover photo" : `Photo ${index + 1}`} className="size-full object-cover" />
               <IconButton
                 label={`Remove photo ${index + 1}`} onClick={() => setPhotos((all) => all.filter((entry) => entry !== photo))}
                 className={clsx("absolute! top-1.5 right-1.5", index > 0 && "size-9!")}
@@ -127,7 +160,7 @@ export function ItemForm({
               )}
             </div>
           ))}
-          {photos.length < MAX_PHOTOS && (
+          {(photos.length < MAX_PHOTOS || preparing) && (
             <label
               className={clsx(
                 "well grid place-items-center content-center gap-2 text-soft transition duration-200 not-has-disabled:cursor-pointer not-has-disabled:hover:text-ivory not-has-disabled:hover:brightness-125 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
@@ -135,14 +168,15 @@ export function ItemForm({
               )}
             >
               <ImagePlus size={24} strokeWidth={1.25} />
-              {canSavePhotos ? "Add photos" : "Photos can't be saved yet"}
+              <span aria-live="polite">{preparing ? "Preparing" : "Add photos"}</span>
               <input
-                type="file" accept="image/*" multiple disabled={!canSavePhotos} className="sr-only"
-                onChange={(event) => { addPhotos(event.target.files); event.target.value = ""; }}
+                type="file" accept="image/*" multiple disabled={preparing || saving.pending} className="sr-only"
+                onChange={(event) => { void addPhotos([...(event.target.files ?? [])]); event.target.value = ""; }}
               />
             </label>
           )}
         </div>
+        <FormError>{photoError}</FormError>
       </div>
 
       <div className="space-y-8">
@@ -203,7 +237,7 @@ export function ItemForm({
       </div>
 
       <FormError>{saving.error}</FormError>
-      <Button type="submit" variant="primary" forward disabled={saving.pending} className="w-full sm:w-auto">{submitLabel}</Button>
+      <Button type="submit" variant="primary" forward disabled={saving.pending || preparing} className="w-full sm:w-auto">{submitLabel}</Button>
       </div>
     </form>
   );

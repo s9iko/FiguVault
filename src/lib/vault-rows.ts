@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { OTHER, parseDetails, starterCategories, type Category } from "./categories";
+import { MAX_PHOTOS } from "./photos";
 import type { Item } from "./types";
 
 /** Checks what the screens send, and translates between database rows and the app's own types. */
 
-export type ItemDraft = Omit<Item, "id" | "createdAt" | "valuations" | "photos">;
+export type ItemDraft = Omit<Item, "id" | "createdAt" | "valuations">;
 export type CategoryDraft = { id?: string; name: string; details: string[] };
 /** What every change gives back: the id it touched, or a message to show */
 export type Saved = { id: string } | { error: string };
@@ -31,6 +32,7 @@ export const itemDraft = z
     balanceDueOn: date.nullable(),
     expectedRelease: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Write the expected release as a year and month, such as 2027-03.").nullable(),
     attributes: z.record(z.string().max(100), z.string().max(500, "Keep each detail under 500 characters.")),
+    photos: z.array(uuid).max(MAX_PHOTOS, `Keep up to ${MAX_PHOTOS} photos.`).refine((ids) => new Set(ids).size === ids.length),
   })
   .refine(({ status, price, paid }) => status === "owned" || price === null || paid <= price, "The amount paid is more than the full price.");
 
@@ -41,7 +43,7 @@ export const categoryDraft = z.object({
 });
 
 export const itemColumns =
-  "id, status, starter_category, own_category_id, name, maker, series, condition, notes, purchase_date, price_centavos, paid_centavos, balance_due_on, expected_release, attributes, created_at, valuations(id, amount_centavos, valued_on)";
+  "id, status, starter_category, own_category_id, name, maker, series, condition, notes, purchase_date, price_centavos, paid_centavos, balance_due_on, expected_release, attributes, created_at, valuations(id, amount_centavos, valued_on), item_photos(id, position)";
 
 export type ItemRow = {
   id: string;
@@ -61,6 +63,7 @@ export type ItemRow = {
   attributes: Record<string, string>;
   created_at: string;
   valuations: { id: string; amount_centavos: number; valued_on: string }[];
+  item_photos: { id: string; position: number }[];
 };
 
 export const itemFromRow = (row: ItemRow): Item => ({
@@ -79,12 +82,11 @@ export const itemFromRow = (row: ItemRow): Item => ({
   expectedRelease: row.expected_release,
   attributes: row.attributes,
   valuations: row.valuations.map((entry) => ({ id: entry.id, amount: entry.amount_centavos, valuedOn: entry.valued_on })),
-  // Saved photos arrive with M3
-  photos: [],
+  photos: row.item_photos.toSorted((a, b) => a.position - b.position).map(({ id }) => id),
   createdAt: row.created_at,
 });
 
-export function rowFromDraft(draft: ItemDraft): Omit<ItemRow, "id" | "created_at" | "valuations"> {
+export function rowFromDraft(draft: ItemDraft): Omit<ItemRow, "id" | "created_at" | "valuations" | "item_photos"> {
   const starter = isStarter(draft.categoryId);
   return {
     status: draft.status,

@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built, and accounts (M1) and the catalog (M2) are saved in Supabase. Photos are next (M3).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things is next (M4).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -125,7 +125,7 @@ erDiagram
 | `profiles` | `id` (same as auth user), `username` (unique, ignoring case), `created_at` |
 | `categories` | Only the user's own: `id`, `user_id`, `name`, `details` (labels of its extra fields), `created_at`. The starter categories and their fields are in `src/lib/categories.ts` |
 | `items` | See below |
-| `item_photos` | `id`, `item_id`, `user_id`, `storage_path`, `width`, `height`, `position` (0 is the cover) |
+| `item_photos` | `id`, `item_id`, `user_id`, `position` (0 is the cover). Its files are at `{user_id}/{id}/full` and `/thumb` in the private `photos` bucket |
 | `valuations` | `id`, `item_id`, `user_id`, `amount_centavos`, `valued_on` (one value per item per day) |
 
 **`items` columns**
@@ -229,8 +229,8 @@ Profit and loss is left out on purpose. It is only right while every market valu
 
 1. The browser resizes each photo to 1600 px and 480 px versions, which also strips location metadata. Home addresses must not leak through photos.
 2. Files upload directly to a private bucket under the user's own folder, with limits on size and type.
-3. Pages display them through signed URLs that expire and are reused while valid, so browser caching still works.
-4. Deleting an item deletes its files.
+3. Pages point at `/photos/{id}/{size}`, which checks the session and sends the browser on to a signed URL that lasts a day. The browser remembers it while it is valid, so caching still works.
+4. Deleting an item or removing a photo deletes its files. Duplicating an item copies them.
 
 Resizing on the device avoids Supabase's image transformation service, which is not available on Free and is charged beyond 100 images on Pro. Two details to handle: Safari may not export WebP, so fall back to JPEG; and HEIC files that a browser cannot open need a clear message.
 
@@ -263,7 +263,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M2 are built, and M3 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M3 are built, and M4 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

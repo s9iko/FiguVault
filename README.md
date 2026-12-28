@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Accounts, items and categories are saved in Supabase. Photos can't be saved yet. See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the plan.
+Accounts, items, categories and photos are saved in Supabase. See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the plan.
 
 ## Supabase setup
 

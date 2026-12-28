@@ -23,6 +23,7 @@ export type Item = {
   valuations: Valuation[];
   /** Category-specific values, keyed by field key */
   attributes: Record<string, string>;
+  /** Ids, the cover first */
   photos: string[];
   createdAt: string;
 };

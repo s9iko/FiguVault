@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { starterCategories } from "@/lib/categories";
+import { PHOTO_BUCKET, photoPath, photoSizes, type PhotoSize } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/server";
 import type { Centavos } from "@/lib/types";
 import {
@@ -24,11 +25,11 @@ const DUPLICATE = "23505";
 const NO_PARENT = "23503";
 
 /** Runs a change for the signed-in user, then has every screen reload what it shows. */
-async function change(work: (supabase: Client) => Promise<Saved>, reload = true): Promise<Saved> {
+async function change(work: (supabase: Client, userId: string) => Promise<Saved>, reload = true): Promise<Saved> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data) return { error: "You've been signed out. Sign in again to save this." };
-  const result = await work(supabase);
+  const result = await work(supabase, data.claims.sub);
   if (reload && "id" in result) revalidatePath("/", "layout");
   return result;
 }
@@ -36,21 +37,31 @@ async function change(work: (supabase: Client) => Promise<Saved>, reload = true)
 type NewRow = ReturnType<typeof rowFromDraft>;
 type NewValue = Pick<ItemRow["valuations"][number], "amount_centavos" | "valued_on">;
 
-async function insertItem(supabase: Client, row: NewRow, values: NewValue[]): Promise<Saved> {
+const sizes = Object.keys(photoSizes) as PhotoSize[];
+
+/** Call once nothing shows these photos. A file that can't be deleted only takes up space, so it isn't an error. */
+async function deleteFiles(supabase: Client, userId: string, photos: string[]) {
+  if (photos.length === 0) return;
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove(photos.flatMap((id) => sizes.map((size) => photoPath(userId, id, size))));
+  if (error) console.error("Photo files were left behind", error);
+}
+
+async function insertItem(supabase: Client, row: NewRow, values: NewValue[], photos: string[]): Promise<Saved> {
   const { data, error } = await supabase.from("items").insert(row).select("id").single();
   if (error) return error.code === NO_PARENT ? { error: "That category was deleted. Choose another one." } : failed;
-  if (values.length > 0) {
-    const { error: valueError } = await supabase.from("valuations").insert(values.map((value) => ({ ...value, item_id: data.id })));
-    if (valueError) {
-      // Otherwise trying again would add the item twice
-      await supabase.from("items").delete().eq("id", data.id);
-      return failed;
-    }
+  const extras = await Promise.all([
+    values.length > 0 && supabase.from("valuations").insert(values.map((value) => ({ ...value, item_id: data.id }))),
+    photos.length > 0 && supabase.rpc("set_photos", { item: data.id, photos }),
+  ]);
+  if (extras.some((result) => result && result.error)) {
+    // Otherwise trying again would add the item twice
+    await supabase.from("items").delete().eq("id", data.id);
+    return failed;
   }
   return { id: data.id };
 }
 
-/** `today` comes from the browser, because the server is in another time zone. */
+/** The browser uploads the photos first. `today` comes from the browser, because the server is in another time zone. */
 export async function addItem(draft: ItemDraft, value: Centavos | null, today: string): Promise<Saved> {
   const item = itemDraft.safeParse(draft);
   if (!item.success) return { error: item.error.issues[0].message };
@@ -58,37 +69,53 @@ export async function addItem(draft: ItemDraft, value: Centavos | null, today: s
   const day = date.safeParse(today);
   if (!amount.success || !day.success) return failed;
   const values = amount.data === null ? [] : [{ amount_centavos: amount.data, valued_on: day.data }];
-  return change((supabase) => insertItem(supabase, rowFromDraft(item.data), values));
+  return change((supabase) => insertItem(supabase, rowFromDraft(item.data), values, item.data.photos));
 }
 
 export async function updateItem(id: string, draft: ItemDraft): Promise<Saved> {
   const item = itemDraft.safeParse(draft);
   if (!item.success) return { error: item.error.issues[0].message };
   if (!uuid.safeParse(id).success) return missing;
-  return change(async (supabase) => {
+  return change(async (supabase, userId) => {
     const { data, error } = await supabase.from("items").update(rowFromDraft(item.data)).eq("id", id).select("id").maybeSingle();
     if (error) return error.code === NO_PARENT ? { error: "That category was deleted. Choose another one." } : failed;
-    return data ?? missing;
+    if (!data) return missing;
+    const { data: removed, error: photoError } = await supabase.rpc("set_photos", { item: id, photos: item.data.photos });
+    if (photoError) return failed;
+    await deleteFiles(supabase, userId, removed);
+    return data;
   });
 }
 
 /** Leaves the reload to the caller, which moves off the item's page first. */
 export async function deleteItem(id: string): Promise<Saved> {
   if (!uuid.safeParse(id).success) return missing;
-  return change(async (supabase) => {
+  return change(async (supabase, userId) => {
+    const { data: photos, error: photoError } = await supabase.from("item_photos").select("id").eq("item_id", id);
+    if (photoError) return failed;
     const { error } = await supabase.from("items").delete().eq("id", id);
-    return error ? failed : { id };
+    if (error) return failed;
+    await deleteFiles(supabase, userId, photos.map((photo) => photo.id));
+    return { id };
   }, false);
 }
 
-/** Copies the values along with the item. */
+/** Copies the values and photos along with the item. The photo files too, so deleting one item leaves the other whole. */
 export async function duplicateItem(id: string): Promise<Saved> {
   if (!uuid.safeParse(id).success) return missing;
-  return change(async (supabase) => {
+  return change(async (supabase, userId) => {
     const { data, error } = await supabase.from("items").select(itemColumns).eq("id", id).maybeSingle().overrideTypes<ItemRow, { merge: false }>();
     if (error) return failed;
     if (!data) return missing;
-    return insertItem(supabase, rowFromDraft(itemFromRow(data)), data.valuations.map(({ amount_centavos, valued_on }) => ({ amount_centavos, valued_on })));
+    const item = itemFromRow(data);
+    const copies = item.photos.map((from) => ({ from, to: crypto.randomUUID() }));
+    const photos = copies.map(({ to }) => to);
+    const bucket = supabase.storage.from(PHOTO_BUCKET);
+    const copied = await Promise.all(copies.flatMap(({ from, to }) => sizes.map((size) => bucket.copy(photoPath(userId, from, size), photoPath(userId, to, size)))));
+    const values = data.valuations.map(({ amount_centavos, valued_on }) => ({ amount_centavos, valued_on }));
+    const result = copied.some((copy) => copy.error) ? failed : await insertItem(supabase, rowFromDraft(item), values, photos);
+    if ("error" in result) await deleteFiles(supabase, userId, photos);
+    return result;
   });
 }
 

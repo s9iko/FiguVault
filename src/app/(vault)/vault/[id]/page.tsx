@@ -53,7 +53,8 @@ function ItemDetail({ item }: { item: Item }) {
   const { categories } = useVault();
   const copying = useSave();
   const router = useRouter();
-  const [photo, setPhoto] = useState(item.photos[0]);
+  const [picked, setPhoto] = useState<string>();
+  const photo = picked && item.photos.includes(picked) ? picked : item.photos[0];
   const category = getCategory(item.categoryId, categories);
   const history = [...item.valuations].sort((a, b) => b.valuedOn.localeCompare(a.valuedOn));
 
@@ -62,7 +63,7 @@ function ItemDetail({ item }: { item: Item }) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
       <div className="front-card rounded-box p-2 lg:sticky lg:top-28 lg:flex lg:h-[calc(100dvh-9rem)] lg:min-h-[28rem] lg:flex-col lg:self-start">
         <ViewTransition name={`item-${item.id}`} share="morph" default="none">
-          <PieceArt item={item} photo={photo} label className="aspect-square w-full rounded-well lg:aspect-auto lg:min-h-0 lg:flex-1" />
+          <PieceArt item={item} photo={photo} full label className="aspect-square w-full rounded-well lg:aspect-auto lg:min-h-0 lg:flex-1" />
         </ViewTransition>
         <div className="flex items-center justify-between gap-3 px-2 pt-4 pb-3">
           <div className="flex min-w-0 gap-2 overflow-x-auto p-1">

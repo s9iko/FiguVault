@@ -15,7 +15,7 @@ const scale = text("scale", "Scale");
 const year: FieldDefinition = { key: "year", label: "Year", type: "number" };
 const grade = text("grade", "Grade");
 
-/** Ready-made categories. People add their own beside these; see `saveCategory` in the store. */
+/** Ready-made categories. People add their own beside these; those are saved in the database. */
 export const starterCategories: Category[] = [
   { id: "trading-cards", name: "Trading cards", fields: [text("set", "Set"), text("card-number", "Card number"), grade] },
   { id: "coins", name: "Coins and banknotes", fields: [year, text("country", "Country"), grade] },

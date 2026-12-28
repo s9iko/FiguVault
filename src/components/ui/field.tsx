@@ -79,6 +79,9 @@ export function SelectField({
   );
 }
 
+/** A problem with the whole form rather than one field */
+export const FormError = ({ children }: { children?: string }) => <p role="alert" className="text-loss empty:hidden">{children}</p>;
+
 /** The large search box. `ref` points at the input, so a page can send people to it. */
 export function SearchField({
   ref, value, onSearch, className, ...props

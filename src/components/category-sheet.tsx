@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { saveCategory } from "@/app/(vault)/actions";
 import { parseDetails, type Category } from "@/lib/categories";
 import { useVault } from "@/lib/store";
+import { useSave } from "@/lib/use-save";
 import { Button } from "./ui/button";
 import { TextField } from "./ui/field";
 import { Sheet } from "./ui/sheet";
@@ -11,8 +12,8 @@ import { Sheet } from "./ui/sheet";
 export function CategorySheet({
   category, trigger, onSaved,
 }: { category?: Category; trigger: React.ReactNode; onSaved?: (id: string) => void }) {
-  const { categories, saveCategory } = useVault();
-  const [error, setError] = useState<string>();
+  const { categories } = useVault();
+  const { save, pending, error, setError } = useSave();
   return (
     <Sheet
       trigger={trigger} title={category ? "Edit category" : "New category"}
@@ -30,10 +31,11 @@ export function CategorySheet({
             if (!name) return setError("Give this category a name.");
             const taken = categories.some((entry) => entry.id !== category?.id && entry.name.toLowerCase() === name.toLowerCase());
             if (taken) return setError("You already have a category with this name.");
-            const id = saveCategory({ id: category?.id, name, fields: parseDetails(String(data.get("details"))) });
-            setError(undefined);
-            close();
-            onSaved?.(id);
+            const details = parseDetails(String(data.get("details"))).map(({ label }) => label);
+            save(() => saveCategory({ id: category?.id, name, details }), (id) => {
+              close();
+              onSaved?.(id);
+            });
           }}
         >
           <TextField label="Name" name="name" defaultValue={category?.name} autoFocus error={error} maxLength={40} autoComplete="off" />
@@ -42,7 +44,7 @@ export function CategorySheet({
             defaultValue={category?.fields.map(({ label }) => label).join(", ")}
             hint={category ? "Separate with commas. Removing one hides what you filled in." : "Separate with commas. Each becomes a field on your items."}
           />
-          <Button type="submit" variant="primary" className="w-full">{category ? "Save category" : "Create category"}</Button>
+          <Button type="submit" variant="primary" disabled={pending} className="w-full">{category ? "Save category" : "Create category"}</Button>
         </form>
       )}
     </Sheet>

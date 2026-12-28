@@ -1,6 +1,7 @@
 "use client";
 
 import { signOut } from "@/app/(auth)/actions";
+import { deleteCategory } from "@/app/(vault)/actions";
 import { toCsv } from "@/lib/csv";
 import { today } from "@/lib/dates";
 import { useVault } from "@/lib/store";
@@ -22,7 +23,7 @@ function Row({ title, body, children }: { title: string; body: string; children:
 }
 
 export function SettingsView({ username, email }: { username: string; email: string }) {
-  const { items, categories, ownCategories, removeCategory } = useVault();
+  const { items, categories, ownCategories } = useVault();
 
   function download() {
     // The leading mark makes Excel read ₱ and accents correctly
@@ -35,7 +36,7 @@ export function SettingsView({ username, email }: { username: string; email: str
   return (
     <SplitPage title="Settings">
       <div className="space-y-3">
-      <Row title={username} body={`${email}. The items you see are still samples.`}>
+      <Row title={username} body={email}>
         <div className="flex flex-wrap gap-2">
           <ButtonLink href="/reset-password">Change password</ButtonLink>
           <form action={signOut}><Button type="submit">Sign out</Button></form>
@@ -61,7 +62,7 @@ export function SettingsView({ username, email }: { username: string; email: str
                       trigger={<Button variant="quiet" aria-label={`Delete ${category.name}`}>Delete</Button>}
                       title="Delete this category?" action="Delete category"
                       description={count > 0 ? "Its items stay in your vault and move to Other." : `${category.name} has no items in it.`}
-                      onConfirm={() => removeCategory(category.id)}
+                      confirm={() => deleteCategory(category.id)}
                     />
                   </div>
                 </li>

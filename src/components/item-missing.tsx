@@ -4,7 +4,7 @@ import { ButtonLink } from "./ui/button";
 export function ItemMissing() {
   return (
     <Page>
-      <EmptyState title="This item isn't here" body="It may have been deleted, or the sample data was reset by a page reload.">
+      <EmptyState title="This item isn't here" body="It may have been deleted.">
         <ButtonLink href="/vault">Go to your vault</ButtonLink>
       </EmptyState>
     </Page>

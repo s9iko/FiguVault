@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built and runs on sample data; accounts (M1) use Supabase, and items are next (M2).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1) and the catalog (M2) are saved in Supabase. Photos are next (M3).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -115,8 +115,7 @@ tests/                  unit, database, end-to-end
 ```mermaid
 erDiagram
   PROFILES ||--o{ ITEMS : owns
-  CATEGORIES ||--o{ ITEMS : classifies
-  CATEGORIES ||--o{ ATTRIBUTE_DEFINITIONS : defines
+  CATEGORIES |o--o{ ITEMS : classifies
   ITEMS ||--o{ ITEM_PHOTOS : has
   ITEMS ||--o{ VALUATIONS : "valued by"
 ```
@@ -124,22 +123,21 @@ erDiagram
 | Table | Main columns |
 |---|---|
 | `profiles` | `id` (same as auth user), `username` (unique, ignoring case), `created_at` |
-| `categories` | `id`, `user_id` (null for built-in), `slug`, `name`, `icon`, `sort_order` |
-| `attribute_definitions` | `id`, `category_id`, `user_id` (null for built-in), `key`, `label`, `type`, `options`, `unit`, `sort_order`, `archived_at` |
+| `categories` | Only the user's own: `id`, `user_id`, `name`, `details` (labels of its extra fields), `created_at`. The starter categories and their fields are in `src/lib/categories.ts` |
 | `items` | See below |
 | `item_photos` | `id`, `item_id`, `user_id`, `storage_path`, `width`, `height`, `position` (0 is the cover) |
-| `valuations` | `id`, `item_id`, `user_id`, `amount_centavos`, `valued_on`, `note`, `created_at` |
+| `valuations` | `id`, `item_id`, `user_id`, `amount_centavos`, `valued_on` (one value per item per day) |
 
 **`items` columns**
 
-- **Identity:** `id`, `user_id`, `category_id`, `name`, `maker`, `series`
+- **Identity:** `id`, `user_id`, `starter_category`, `own_category_id`, `name`, `maker`, `series`
 - **State:** `status` (`preordered`, `owned`; `sold` later), `condition`, `notes`
 - **Purchase:** `purchase_date`, `price_centavos` (everything paid, shipping and fees included)
 - **Pre-order:** `paid_centavos`, `balance_due_on`, `expected_release` (month)
-- **Value:** `current_value_centavos`, `valued_on` (copied from the latest valuation by a trigger)
+- **Value (added with M5, if totals need it):** `current_value_centavos`, `valued_on` (copied from the latest valuation by a trigger)
 - **Sale (added with sold items):** `sold_on`, `sale_price_centavos`, `sale_fees_centavos`
 - **Flexible:** `attributes` (JSONB)
-- **Timestamps:** `created_at`, `updated_at`
+- **Timestamps:** `created_at`
 
 ### Key decisions
 
@@ -155,7 +153,7 @@ Index `items` on `user_id` combined with status, category, value and created dat
 
 ## 6. Flexible cataloging
 
-Every item shares the same core fields. Each category adds its own through `attribute_definitions`, which drives the form, validation, detail page and filters.
+Every item shares the same core fields. Each category adds its own list of fields, which drives the form and detail page.
 
 | Category | Starter fields |
 |---|---|
@@ -177,10 +175,10 @@ Every item shares the same core fields. Each category adds its own through `attr
 - **Keys** for user-made details carry the prefix `own:` so they never collide with built-in ones. They come from the label, so adding a removed detail back restores its values.
 - **Deleting a category** moves its items to Other and keeps their stored values.
 - **Fields on starter categories (later):** users can add their own to these too.
-- **Removing a field** archives it, so existing values are kept.
+- **Removing a field** hides it; existing values stay on the items.
 - **Changing an item's category** keeps the old values hidden instead of deleting them.
 
-**Why JSONB:** separate tables per category would need a migration for each new type, and one row per attribute makes filtering slow and awkward. JSONB with stored definitions is flexible while still being validated.
+**Why JSONB:** separate tables per category would need a migration for each new type, and one row per attribute makes filtering slow and awkward. JSONB with a list of fields per category is flexible and simple.
 
 ## 7. Financial rules
 
@@ -265,7 +263,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. Every screen below exists with sample data that resets on reload. The milestones now connect those screens to Supabase one by one: M0 and M1 are built, and M2 is next.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M2 are built, and M3 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

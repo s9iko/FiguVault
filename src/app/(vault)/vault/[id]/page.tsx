@@ -10,12 +10,15 @@ import { FactList, Page } from "@/components/page-header";
 import { PieceArt } from "@/components/piece";
 import { PreorderProgress } from "@/components/preorder-progress";
 import { Button, IconButton } from "@/components/ui/button";
+import { FormError } from "@/components/ui/field";
 import { getCategory } from "@/lib/categories";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { itemBalance, latestValuation } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
+import { useSave } from "@/lib/use-save";
+import { deleteItem, duplicateItem } from "../../actions";
 
 function ValuePanel({ item }: { item: Item }) {
   const latest = latestValuation(item);
@@ -47,10 +50,11 @@ function PreorderPanel({ item }: { item: Item }) {
 const subheading = "mb-4 text-2xl font-medium tracking-tight";
 
 function ItemDetail({ item }: { item: Item }) {
-  const vault = useVault();
+  const { categories } = useVault();
+  const copying = useSave();
   const router = useRouter();
   const [photo, setPhoto] = useState(item.photos[0]);
-  const category = getCategory(item.categoryId, vault.categories);
+  const category = getCategory(item.categoryId, categories);
   const history = [...item.valuations].sort((a, b) => b.valuedOn.localeCompare(a.valuedOn));
 
   return (
@@ -73,18 +77,20 @@ function ItemDetail({ item }: { item: Item }) {
           </div>
           <div className="flex shrink-0 gap-2">
             <IconButton label="Edit" onClick={() => router.push(`/vault/${item.id}/edit`)}><Pencil size={18} strokeWidth={1.75} /></IconButton>
-            <IconButton label="Duplicate" onClick={() => router.push(`/vault/${vault.duplicateItem(item)}`)}><Copy size={18} strokeWidth={1.75} /></IconButton>
+            <IconButton label="Duplicate" disabled={copying.pending} onClick={() => copying.save(() => duplicateItem(item.id), (id) => router.push(`/vault/${id}`))}><Copy size={18} strokeWidth={1.75} /></IconButton>
             <ConfirmSheet
               trigger={<IconButton label="Delete"><Trash2 size={18} strokeWidth={1.75} /></IconButton>}
               title="Delete this item?" action="Delete item"
               description={`${item.name}, its photos and its value history will be removed. This can't be undone.`}
-              onConfirm={() => {
+              confirm={() => deleteItem(item.id)}
+              onConfirmed={() => {
                 router.push(item.status === "owned" ? "/vault" : "/preorders");
-                vault.removeItem(item.id);
+                router.refresh();
               }}
             />
           </div>
         </div>
+        <FormError>{copying.error}</FormError>
       </div>
 
       <div className="space-y-8">

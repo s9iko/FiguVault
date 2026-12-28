@@ -5,13 +5,17 @@ import { ChevronDown, ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { conditions, getCategory, type FieldDefinition } from "@/lib/categories";
 import { parsePeso, toInput } from "@/lib/money";
-import { useVault, type ItemDraft } from "@/lib/store";
+import { useVault } from "@/lib/store";
 import type { Centavos, Item } from "@/lib/types";
+import { useSave } from "@/lib/use-save";
+import type { ItemDraft, Saved } from "@/lib/vault-rows";
 import { CategorySheet } from "./category-sheet";
 import { Button, IconButton } from "./ui/button";
-import { MoneyField, SelectField, TextArea, TextField } from "./ui/field";
+import { FormError, MoneyField, SelectField, TextArea, TextField } from "./ui/field";
 
 const MAX_PHOTOS = 6;
+/** Photo storage arrives with M3 */
+const canSavePhotos = false;
 const moneyFields = ["price", "paid", "value"] as const;
 const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
@@ -33,10 +37,16 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export function ItemForm({
-  item, submitLabel, onSubmit,
-}: { item?: Item; submitLabel: string; onSubmit: (draft: ItemDraft, value: Centavos | null) => void }) {
+  item, submitLabel, save, onSaved,
+}: {
+  item?: Item;
+  submitLabel: string;
+  save: (draft: ItemDraft, value: Centavos | null) => Promise<Saved>;
+  onSaved: (id: string) => void;
+}) {
   const { items, categories } = useVault();
   const form = useRef<HTMLFormElement>(null);
+  const saving = useSave();
   const [status, setStatus] = useState(item?.status ?? "owned");
   // A new item starts with the category of the last one added
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? items[0]?.categoryId ?? "");
@@ -79,18 +89,16 @@ export function ItemForm({
     const attributes = { ...item?.attributes };
     for (const field of category.fields) attributes[field.key] = text(`attribute:${field.key}`);
 
-    onSubmit(
-      {
-        status, categoryId, photos, attributes,
-        name: text("name"), maker: text("maker"), series: text("series"),
-        condition: text("condition"), notes: text("notes"),
-        purchaseDate: text("purchaseDate") || null, price: money.price,
-        paid: isPreorder ? (money.paid ?? 0) : (item?.paid ?? 0),
-        balanceDueOn: isPreorder ? text("balanceDueOn") || null : (item?.balanceDueOn ?? null),
-        expectedRelease: isPreorder ? text("expectedRelease") || null : (item?.expectedRelease ?? null),
-      },
-      money.value,
-    );
+    const draft: ItemDraft = {
+      status, categoryId, attributes,
+      name: text("name"), maker: text("maker"), series: text("series"),
+      condition: text("condition"), notes: text("notes"),
+      purchaseDate: text("purchaseDate") || null, price: money.price,
+      paid: isPreorder ? (money.paid ?? 0) : (item?.paid ?? 0),
+      balanceDueOn: isPreorder ? text("balanceDueOn") || null : (item?.balanceDueOn ?? null),
+      expectedRelease: isPreorder ? text("expectedRelease") || null : (item?.expectedRelease ?? null),
+    };
+    saving.save(() => save(draft, money.value), onSaved);
   }
 
   return (
@@ -122,14 +130,14 @@ export function ItemForm({
           {photos.length < MAX_PHOTOS && (
             <label
               className={clsx(
-                "well grid cursor-pointer place-items-center content-center gap-2 text-soft transition duration-200 hover:text-ivory hover:brightness-125 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
+                "well grid place-items-center content-center gap-2 text-soft transition duration-200 not-has-disabled:cursor-pointer not-has-disabled:hover:text-ivory not-has-disabled:hover:brightness-125 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
                 photos.length === 0 ? "col-span-3 h-44 rounded-well lg:aspect-[4/5] lg:h-auto" : "aspect-square rounded-lg text-sm",
               )}
             >
               <ImagePlus size={24} strokeWidth={1.25} />
-              Add photos
+              {canSavePhotos ? "Add photos" : "Photos can't be saved yet"}
               <input
-                type="file" accept="image/*" multiple className="sr-only"
+                type="file" accept="image/*" multiple disabled={!canSavePhotos} className="sr-only"
                 onChange={(event) => { addPhotos(event.target.files); event.target.value = ""; }}
               />
             </label>
@@ -194,7 +202,8 @@ export function ItemForm({
         </Group>
       </div>
 
-      <Button type="submit" variant="primary" forward className="w-full sm:w-auto">{submitLabel}</Button>
+      <FormError>{saving.error}</FormError>
+      <Button type="submit" variant="primary" forward disabled={saving.pending} className="w-full sm:w-auto">{submitLabel}</Button>
       </div>
     </form>
   );

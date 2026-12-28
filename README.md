@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Accounts use Supabase. Items still run on sample data held in memory (`src/lib/store.tsx`), so changes reset on reload. See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the plan.
+Accounts, items and categories are saved in Supabase. Photos can't be saved yet. See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the plan.
 
 ## Supabase setup
 

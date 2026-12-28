@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { markArrived, recordPayment, setValue } from "@/app/(vault)/actions";
+import { today } from "@/lib/dates";
 import { itemBalance, itemValue } from "@/lib/finance";
 import { formatPeso, parsePeso, toInput } from "@/lib/money";
-import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
+import { useSave } from "@/lib/use-save";
+import type { Saved } from "@/lib/vault-rows";
 import { Button } from "./ui/button";
-import { MoneyField } from "./ui/field";
+import { FormError, MoneyField } from "./ui/field";
 import { Sheet } from "./ui/sheet";
 
 export function ValueSheet({ item, trigger }: { item: Item; trigger: React.ReactNode }) {
-  const { setValue } = useVault();
-  const [error, setError] = useState<string>();
+  const { save, pending, error, setError } = useSave();
   const current = itemValue(item);
   return (
     <Sheet trigger={trigger} title="Update value" description={item.name}>
@@ -22,16 +23,14 @@ export function ValueSheet({ item, trigger }: { item: Item; trigger: React.React
             event.preventDefault();
             const amount = parsePeso(String(new FormData(event.currentTarget).get("amount")));
             if (amount == null) return setError("Enter an amount in pesos, such as 4,850.");
-            setValue(item.id, amount);
-            setError(undefined);
-            close();
+            save(() => setValue(item.id, amount, today()), close);
           }}
         >
           <MoneyField
             label="What is it worth now?" name="amount" autoFocus error={error}
             hint={current === null ? undefined : `Last value: ${formatPeso(current)}`}
           />
-          <Button type="submit" variant="primary" className="w-full">Save value</Button>
+          <Button type="submit" variant="primary" disabled={pending} className="w-full">Save value</Button>
         </form>
       )}
     </Sheet>
@@ -39,8 +38,7 @@ export function ValueSheet({ item, trigger }: { item: Item; trigger: React.React
 }
 
 export function PaymentSheet({ item, trigger }: { item: Item; trigger: React.ReactNode }) {
-  const { recordPayment } = useVault();
-  const [error, setError] = useState<string>();
+  const { save, pending, error, setError } = useSave();
   const balance = itemBalance(item);
   return (
     <Sheet trigger={trigger} title="Record payment" description={item.name}>
@@ -52,16 +50,14 @@ export function PaymentSheet({ item, trigger }: { item: Item; trigger: React.Rea
             const amount = parsePeso(String(new FormData(event.currentTarget).get("amount")));
             if (!amount) return setError("Enter the amount you paid, such as 1,000.");
             if (balance !== null && amount > balance) return setError(`That is more than the ${formatPeso(balance)} balance.`);
-            recordPayment(item.id, amount);
-            setError(undefined);
-            close();
+            save(() => recordPayment(item.id, amount), close);
           }}
         >
           <MoneyField
             label="Amount paid" name="amount" autoFocus error={error} defaultValue={toInput(balance)}
             hint={balance === null ? "Add a price to this pre-order to see its balance." : `Balance: ${formatPeso(balance)}`}
           />
-          <Button type="submit" variant="primary" className="w-full">Record payment</Button>
+          <Button type="submit" variant="primary" disabled={pending} className="w-full">Record payment</Button>
         </form>
       )}
     </Sheet>
@@ -69,27 +65,34 @@ export function PaymentSheet({ item, trigger }: { item: Item; trigger: React.Rea
 }
 
 export function ArrivedSheet({ item, trigger }: { item: Item; trigger: React.ReactNode }) {
-  const { markArrived } = useVault();
+  const { save, pending, error } = useSave();
   const balance = itemBalance(item);
   return (
     <Sheet
       trigger={trigger} title="Move to your vault?"
       description={balance ? `${item.name} will be added to the items you own, and its ${formatPeso(balance)} balance marked as paid.` : `${item.name} will be added to the items you own.`}
     >
-      {(close) => <Button variant="primary" className="w-full" onClick={() => { close(); markArrived(item.id); }}>Mark as arrived</Button>}
+      {(close) => (
+        <div className="grid gap-3">
+          <FormError>{error}</FormError>
+          <Button variant="primary" disabled={pending} onClick={() => save(() => markArrived(item.id), close)}>Mark as arrived</Button>
+        </div>
+      )}
     </Sheet>
   );
 }
 
 export function ConfirmSheet({
-  trigger, title, description, action, onConfirm,
-}: { trigger: React.ReactNode; title: string; description: string; action: string; onConfirm: () => void }) {
+  trigger, title, description, action, confirm, onConfirmed,
+}: { trigger: React.ReactNode; title: string; description: string; action: string; confirm: () => Promise<Saved>; onConfirmed?: () => void }) {
+  const { save, pending, error } = useSave();
   return (
     <Sheet trigger={trigger} title={title} description={description}>
       {(close) => (
         <div className="grid gap-3">
-          <Button variant="danger" onClick={() => { close(); onConfirm(); }}>{action}</Button>
-          <Button onClick={close}>Keep it</Button>
+          <FormError>{error}</FormError>
+          <Button variant="danger" disabled={pending} onClick={() => save(confirm, () => { close(); onConfirmed?.(); })}>{action}</Button>
+          <Button disabled={pending} onClick={close}>Keep it</Button>
         </div>
       )}
     </Sheet>

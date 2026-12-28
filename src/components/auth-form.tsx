@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import type { AccountField, FormState } from "@/lib/account";
 import { Button } from "./ui/button";
-import { TextField } from "./ui/field";
+import { FormError, TextField } from "./ui/field";
 
 export function AuthForm({ action, fields, isNew = false, submitLabel }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
@@ -32,7 +32,7 @@ export function AuthForm({ action, fields, isNew = false, submitLabel }: {
           error={errors.password} hint={isNew ? "At least 10 characters." : undefined}
         />
       )}
-      <p role="alert" className="text-loss empty:hidden">{message}</p>
+      <FormError>{message}</FormError>
       <Button type="submit" variant="primary" forward disabled={pending} className="w-full">{submitLabel}</Button>
     </form>
   );

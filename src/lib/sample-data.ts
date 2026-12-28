@@ -1,13 +1,7 @@
-import { parseDetails, type Category } from "./categories";
 import { addDays, today } from "./dates";
 import type { Item } from "./types";
 
-/** Made-up prices and values, for trying the interface before the database exists. */
-
-/** Stands in for a category someone made themselves */
-export const sampleCategories: Category[] = [
-  { id: "fountain-pens", name: "Fountain pens", fields: parseDetails("Nib, Ink") },
-];
+/** Made-up prices and values, for the landing page and tests. */
 
 type Seed = Partial<Item> & Pick<Item, "id" | "name" | "categoryId">;
 

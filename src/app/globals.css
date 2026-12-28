@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Obsidian & Champagne. Gold is reserved for actions and the active state. */
+@theme {
+  --color-obsidian: #111214;
+  --color-surface: #1b1d20;
+  --color-elevated: #242629;
+  --color-gold: #c6a875;
+  --color-ivory: #f1ede5;
+  --color-muted: #858585;
+  /* Secondary text on elevated surfaces, where muted falls below 4.5:1 */
+  --color-soft: #9a9a9a;
+  --color-gain: #8fb996;
+  --color-loss: #d98f86;
+  --color-line: rgb(241 237 229 / 0.08);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.25rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-obsidian);
+  }
+  body {
+    background: var(--color-obsidian);
+    color: var(--color-ivory);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+/* Only for layers that float over content */
+@utility glass {
+  background: rgb(27 29 32 / 0.72);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--color-line);
+}
+
+/* A display cabinet lit from above */
+@utility vitrine {
+  background:
+    radial-gradient(90% 65% at 50% 0%, rgb(241 237 229 / 0.13), transparent 70%),
+    linear-gradient(to bottom, transparent 82%, rgb(0 0 0 / 0.28)),
+    var(--color-surface);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@utility animate-rise {
+  animation: rise 240ms var(--ease-out);
+}
+@utility animate-fade {
+  animation: fade 180ms ease-out;
+}
+
+::view-transition-group(.morph) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

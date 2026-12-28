@@ -156,6 +156,23 @@
     opacity: 0;
   }
 }
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@utility animate-sink {
+  animation: sink 150ms ease-in forwards;
+}
+@utility animate-fade-out {
+  animation: fade-out 150ms ease-in forwards;
+}
 @utility animate-rise {
   animation: rise 240ms var(--ease-out);
 }

@@ -24,7 +24,9 @@ export function PieceArt({ item, photo = item.photos[0], label = false, full = f
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={photoUrl(photo, full ? "full" : "thumb")} alt={item.name} loading={full ? undefined : "lazy"}
-          className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          // The small one is usually here already, so the well is never empty while the large one loads
+          style={full ? { backgroundImage: `url(${photoUrl(photo, "thumb")})` } : undefined}
+          className="absolute inset-0 size-full bg-cover bg-center object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       ) : (
         <span className="grid place-items-center gap-2 text-sm text-soft">

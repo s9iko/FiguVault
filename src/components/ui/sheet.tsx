@@ -19,10 +19,10 @@ export function Sheet({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="animate-fade fixed inset-0 z-40 bg-black/70" />
+        <Dialog.Overlay className="animate-fade data-[state=closed]:animate-fade-out fixed inset-0 z-40 bg-black/70" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
-          className="front-card animate-rise fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-box p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-md sm:rounded-box sm:p-8"
+          className="front-card animate-rise data-[state=closed]:animate-sink data-[state=closed]:pointer-events-none fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-box p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-md sm:rounded-box sm:p-8"
         >
           <div className="mb-6 flex items-start justify-between gap-4">
             <div className="min-w-0">

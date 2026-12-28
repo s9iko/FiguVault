@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4), the totals (M5) and pre-orders (M6) work on that data. The finish is next (M7).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4), the totals (M5) and pre-orders (M6) work on that data. Motion and the CSV export are done (M7); going online is what remains.
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -262,7 +262,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M6 are built, and M7 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 checked those figures and finished their screens.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M6 are built, and M7 is ready to deploy. The steps are in `README.md`. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 checked those figures and finished their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

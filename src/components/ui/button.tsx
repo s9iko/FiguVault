@@ -2,8 +2,8 @@ import clsx from "clsx";
 import Link from "next/link";
 
 const variants = {
-  primary: "bg-gold text-obsidian hover:bg-[#d2b685]",
-  secondary: "bg-elevated text-ivory hover:bg-[#2e3034]",
+  primary: "bg-gold text-obsidian hover:bg-gold-bright",
+  secondary: "bg-elevated text-ivory hover:bg-elevated-bright",
   quiet: "text-ivory/80 hover:bg-elevated hover:text-ivory",
   danger: "bg-loss text-obsidian hover:brightness-105",
 };
@@ -34,7 +34,7 @@ export function IconButton({ label, className, type = "button", ...props }: { la
       aria-label={label}
       title={label}
       className={clsx(
-        "grid size-11 shrink-0 place-items-center rounded-full bg-elevated text-ivory transition duration-200 hover:bg-[#2e3034] active:scale-95",
+        "grid size-11 shrink-0 place-items-center rounded-full bg-elevated text-ivory transition duration-200 hover:bg-elevated-bright active:scale-95",
         className,
       )}
       {...props}

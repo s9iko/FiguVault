@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ButtonLink } from "./ui/button";
 
-const links = [
+export const links = [
   { href: "/", label: "Overview", icon: House },
   { href: "/vault", label: "Vault", icon: LayoutGrid },
   { href: "/preorders", label: "Pre-orders", icon: Clock3 },
@@ -14,7 +14,12 @@ const links = [
 ];
 
 export function Wordmark() {
-  return <span className="text-lg font-semibold tracking-tight">Figu<span className="text-gold">Vault</span></span>;
+  // Fixed brand mark: its font and colors don't follow the page
+  return (
+    <span className="[font-family:var(--font-inter)] text-lg font-semibold tracking-tight text-[#f1ede5]">
+      Figu<span className="text-[#c6a875]">Vault</span>
+    </span>
+  );
 }
 
 export function Nav() {

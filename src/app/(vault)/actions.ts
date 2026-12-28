@@ -141,12 +141,19 @@ export async function recordPayment(id: string, amount: Centavos): Promise<Saved
   });
 }
 
-export async function markArrived(id: string): Promise<Saved> {
+/** `price` is for a pre-order that has none yet: everything it cost in the end. Blank leaves it unknown. */
+export async function markArrived(id: string, price: Centavos | null): Promise<Saved> {
   if (!uuid.safeParse(id).success) return missing;
+  if (!centavos.nullable().safeParse(price).success) return failed;
   return change(async (supabase) => {
-    const { data, error } = await supabase.rpc("mark_arrived", { item: id });
+    const { data, error } = price === null
+      ? await supabase.rpc("mark_arrived", { item: id })
+      // One update, so it can't arrive without its price. It never replaces a price or drops below what was paid.
+      : await supabase.from("items").update({ status: "owned", price_centavos: price, paid_centavos: price })
+        .eq("id", id).eq("status", "preordered").is("price_centavos", null).lte("paid_centavos", price)
+        .select("id").maybeSingle();
     if (error) return failed;
-    return data ? { id } : { error: "This is no longer a pre-order. Reload the page to see it." };
+    return data ? { id } : { error: "This pre-order has changed. Reload the page to see it." };
   });
 }
 

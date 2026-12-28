@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Amount } from "@/components/amount";
 import { ArrivedSheet, PaymentSheet } from "@/components/money-sheets";
 import { EmptyState, Page, PageHeader, SplitPage } from "@/components/page-header";
 import { PieceArt } from "@/components/piece";
@@ -32,7 +33,11 @@ export default function PreordersPage() {
       aside={
         <>
           <p className="mt-8 text-lg text-soft">Still to pay</p>
-          <p className="mt-1 text-5xl leading-none font-medium tracking-[-0.04em] sm:text-6xl">{formatPeso(owed)}</p>
+          {unpriced === open.length ? (
+            <p className="mt-2 text-4xl leading-none font-medium tracking-tight">Not known yet</p>
+          ) : (
+            <Amount value={owed} className="mt-1 text-5xl leading-none font-medium tracking-[-0.04em] sm:text-6xl" />
+          )}
           <p className="mt-5 text-lg leading-snug text-soft">
             {formatPeso(paid)} paid across {open.length} {open.length === 1 ? "pre-order" : "pre-orders"}
             {unpriced > 0 && `. ${unpriced} without a price`}

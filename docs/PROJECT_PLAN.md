@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4) and the totals (M5) work on that data. Pre-orders are next (M6).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4), the totals (M5) and pre-orders (M6) work on that data. The finish is next (M7).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -199,7 +199,7 @@ Profit and loss is left out on purpose. It is only right while every market valu
 
 - Pre-orders are **kept out of** total cost and estimated value until they arrive. The dashboard shows them in their own panel.
 - **Record payment** adds to the amount paid, so a deposit followed by several payments works. The first version keeps the running total, not each payment.
-- **Mark as arrived** moves the item into the vault as owned. A remaining balance is marked as paid, and the app says so before confirming.
+- **Mark as arrived** moves the item into the vault as owned. A remaining balance is marked as paid, and the app says so before confirming. Without a price, the app asks what it cost in total, so payments already recorded are not lost from total cost.
 - A cancelled pre-order is simply deleted.
 - Balances due within 14 days, or overdue, are highlighted in the app.
 
@@ -262,7 +262,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M5 are built, and M6 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 checked the totals, and M6 still covers checking pre-orders and finishing their screens.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M6 are built, and M7 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 checked those figures and finished their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

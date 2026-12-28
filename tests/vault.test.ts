@@ -1,4 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
+import { summarize, summarizePreorders } from "../src/lib/finance";
+import { itemFromRow, type ItemRow } from "../src/lib/vault-rows";
 import { ana, as, ben, db, setUp } from "./database";
 
 const anaItem = "11111111-0000-4000-8000-000000000001";
@@ -69,6 +71,26 @@ test("arriving makes a pre-order owned and fully paid, once", async () => {
     expect(await arrive()).toEqual([{ id: anaPreorder }]);
     expect((await tx.query("select status, paid_centavos from public.items where id = $1", [anaPreorder])).rows).toEqual([{ status: "owned", paid_centavos: 1000 }]);
     expect(await arrive()).toEqual([{ id: null }]);
+    await tx.rollback();
+  });
+});
+
+test("a pre-order goes from deposit to paid to arrived, and the totals follow", async () => {
+  await db.transaction(async (tx) => {
+    const totals = async () => {
+      const { rows } = await tx.query<ItemRow>("select *, '[]'::json as valuations, '[]'::json as item_photos from public.items where id = $1", [anaPreorder]);
+      const items = rows.map(itemFromRow);
+      const { owned, totalCost, priced } = summarize(items);
+      return { owned, totalCost, priced, ...summarizePreorders(items) };
+    };
+    const waiting = { owned: 0, totalCost: 0, priced: 0, count: 1, unpriced: 0 };
+    expect(await totals()).toEqual({ ...waiting, paid: 300, owed: 700 });
+    await tx.query("select public.record_payment($1, 200)", [anaPreorder]);
+    expect(await totals()).toEqual({ ...waiting, paid: 500, owed: 500 });
+    await tx.query("select public.record_payment($1, 500)", [anaPreorder]);
+    expect(await totals()).toEqual({ ...waiting, paid: 1000, owed: 0 });
+    await tx.query("select public.mark_arrived($1)", [anaPreorder]);
+    expect(await totals()).toEqual({ owned: 1, totalCost: 1000, priced: 1, count: 0, unpriced: 0, paid: 0, owed: 0 });
     await tx.rollback();
   });
 });

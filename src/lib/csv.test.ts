@@ -11,6 +11,13 @@ it("writes one row per item, with quoting and formula protection", () => {
   expect(lines[1]).toContain("4200.00,6800.00,");
 });
 
+it("leaves out pre-order dates once an item has arrived", () => {
+  const [item] = createSampleItems();
+  const dates = { balanceDueOn: "2027-01-05", expectedRelease: "2027-03" };
+  expect(toCsv([{ ...item, ...dates, status: "preordered" }], starterCategories)).toContain("2027-01-05,2027-03");
+  expect(toCsv([{ ...item, ...dates }], starterCategories)).not.toContain("2027-0");
+});
+
 it("exports a user's own category and its details", () => {
   const [item] = createSampleItems();
   const stamps = { id: "s1", name: "Stamps", fields: parseDetails("Year, Country") };

@@ -2,16 +2,15 @@ import * as THREE from "three";
 import { fit, release, studio } from "./kit";
 import { pieces } from "./models";
 
-const NIGHT = "#0b0b0d";
+const NIGHT = "#060607";
 const FIELD = 26;
 
 /** Where a piece sits, by its distance from the front. The rest wait out of sight. */
 const path: [x: number, y: number, z: number][] = [
   [0, 0, 2],
-  [2.75, 0.02, 0.9],
-  [4.65, 0.12, -0.5],
-  [1.85, 0.3, -2.4],
-  [0.8, 0.3, -3.4],
+  [2.75, 0.14, 0.9],
+  [4.55, 0.2, -0.5],
+  [5.8, 0.3, -2.4],
 ];
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
@@ -20,17 +19,63 @@ const settle = (t: number) => 1 - (1 - t) ** 4;
 /** Progress through one part of the entrance */
 const span = (now: number, from: number, to: number) => clamp((now - from) / (to - from));
 
+/** Rows of dots rolling like a slow sea, far behind the pieces. Nothing is drawn over the card. */
+function dotField() {
+  const [columns, rows] = [190, 62];
+  const places = new Float32Array(columns * rows * 3);
+  for (let row = 0, at = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      places[at++] = (column / (columns - 1) - 0.5) * 26;
+      places[at++] = 0;
+      places[at++] = -9 + (row / (rows - 1)) * 9;
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(places, 3));
+  const uniforms = { time: { value: 0 }, dot: { value: 1 }, card: { value: new THREE.Vector4() } };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      uniform float time;
+      uniform float dot;
+      varying float glow;
+      void main() {
+        vec3 p = position;
+        float wave = sin(p.x * 0.62 + time * 0.22) * 0.5 + sin(p.z * 0.9 - p.x * 0.35 + time * 0.3) * 0.42 + sin(p.x * 1.7 + p.z * 1.3) * 0.12;
+        p.y = -1.55 + wave * 0.75;
+        glow = smoothstep(-0.7, 0.9, wave) * smoothstep(-9.0, -6.0, p.z) * smoothstep(0.0, -2.5, p.z);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = dot * 1.6;
+      }`,
+    fragmentShader: `
+      uniform vec4 card;
+      varying float glow;
+      void main() {
+        vec2 at = gl_FragCoord.xy;
+        if (at.x > card.x && at.x < card.z && at.y > card.y && at.y < card.w) discard;
+        gl_FragColor = vec4(vec3(0.72, 0.73, 0.74), glow * 0.5);
+      }`,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return { points, uniforms };
+}
+
 type Options = {
   canvas: HTMLCanvasElement;
   /** The part of the hero the pieces have to themselves */
   floor: HTMLElement;
+  /** The card around the front piece */
+  card: HTMLElement;
   ids: string[];
   onTurn: (index: number) => void;
 };
 
 export type PieceScene = { turn: (steps: number) => void; dispose: () => void };
 
-export async function showPieces({ canvas, floor, ids, onTurn }: Options, signal: AbortSignal): Promise<PieceScene> {
+export async function showPieces({ canvas, floor, card, ids, onTurn }: Options, signal: AbortSignal): Promise<PieceScene> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -43,6 +88,9 @@ export async function showPieces({ canvas, floor, ids, onTurn }: Options, signal
   const fog = new THREE.Fog(NIGHT, 12, 19);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(FIELD, 1, 0.5, 60);
+
+  const field = dotField();
+  scene.add(field.points);
 
   const key = new THREE.DirectionalLight("#ffffff", 2.2);
   key.position.set(-3.5, 6, 9);
@@ -75,22 +123,28 @@ export async function showPieces({ canvas, floor, ids, onTurn }: Options, signal
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.setSize(width, height, false);
     const area = floor.getBoundingClientRect();
-    const middle = area.top - canvas.getBoundingClientRect().top + area.height / 2;
+    const bounds = canvas.getBoundingClientRect();
+    const middle = area.top - bounds.top + area.height / 2;
+    const center = area.left - bounds.left + area.width / 2;
     const slope = Math.tan(THREE.MathUtils.degToRad(FIELD / 2));
-    // Show 2.5 units inside the floor's height, and never cut the front piece at the sides
-    const tall = Math.max(2.5 * (height / area.height), (2.6 * height) / width);
+    // Show 2.5 units inside the floor's height. Wide pieces reach past the card's sides
+    const tall = Math.max(2.5 * (height / area.height), (1.9 * height) / area.width);
     distance = tall / 2 / slope + 1.6;
     camera.aspect = width / height;
-    camera.setViewOffset(width, height, 0, height / 2 - middle, width, height);
+    camera.setViewOffset(width, height, width / 2 - center, height / 2 - middle, width, height);
     spread = clamp((slope * distance * camera.aspect) / 5.5, 0.62, 1.12);
-    fog.near = distance - 1.8;
+    const ratio = renderer.getPixelRatio();
+    const edge = card.getBoundingClientRect();
+    field.uniforms.dot.value = ratio;
+    field.uniforms.card.value.set(edge.left - bounds.left, bounds.bottom - edge.bottom, edge.right - bounds.left, bounds.bottom - edge.top).multiplyScalar(ratio);
+    fog.near = distance - 2;
     fog.far = distance + 5.2;
     draw();
   };
 
   const arrange = () => {
     const count = carousel.length;
-    // Pieces change sides out of sight, at the far end of the ring
+    // Two stand on each side of the front one. The rest change sides out of sight
     const back = Math.min(count / 2, path.length - 1);
     const arrive = opened < 0 ? 0 : opened;
     carousel.forEach((piece, index) => {
@@ -109,7 +163,7 @@ export async function showPieces({ canvas, floor, ids, onTurn }: Options, signal
       const float = still.matches ? 0 : Math.sin(clock * 0.9 + index * 1.7) * 0.035;
       piece.visible = out > 0.001 && far < back - 0.02;
       piece.position.set(x * out, y * out + float, -4.6 + (z + 4.6) * out);
-      piece.scale.setScalar((0.5 + 0.5 * out) * Math.max(0.001, 1 - smooth(clamp((far - back + 0.5) * 2))));
+      piece.scale.setScalar((0.5 + 0.5 * out) * (1 - 0.22 * smooth(Math.min(far, 1))) * Math.max(0.001, 1 - smooth(clamp((far - back + 0.5) * 2))));
       const front = clamp(1 - far);
       const sway = still.matches ? 0 : Math.sin(clock * 0.55) * 0.2 * front;
       piece.rotation.set(-lean.y * 0.12 * front, -clamp(away, -2, 2) * 0.24 + sway + lean.x * 0.3 * front + (1 - out) * 1.6, 0);
@@ -119,6 +173,7 @@ export async function showPieces({ canvas, floor, ids, onTurn }: Options, signal
   const draw = () => {
     const arrive = opened < 0 ? 0 : opened;
     arrange();
+    field.uniforms.time.value = still.matches ? 0 : clock;
     camera.position.set(lean.x * 0.4, 0.35 + lean.y * 0.18, distance + (1 - settle(span(arrive, 0, 1.8))) * 0.8);
     camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);

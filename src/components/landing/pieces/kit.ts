@@ -129,7 +129,7 @@ export function fit(object: THREE.Object3D, height: number, width = height * 1.1
 
 export function release(root: THREE.Object3D) {
   root.traverse((part) => {
-    if (!(part instanceof THREE.Mesh)) return;
+    if (!(part instanceof THREE.Mesh || part instanceof THREE.Points)) return;
     part.geometry.dispose();
     for (const material of [part.material].flat() as THREE.MeshPhysicalMaterial[]) {
       for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();

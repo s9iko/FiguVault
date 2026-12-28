@@ -14,6 +14,12 @@ colors:
   ember: "#ffb16b"
   wordmark-gold: "#c6a875"
   wordmark-ivory: "#f1ede5"
+  landing-page: "#060607"
+  landing-slab: "#232526"
+  landing-text: "#f3f4f1"
+  landing-soft: "#adb0b1"
+  landing-dim: "#75787b"
+  landing-gold: "#dcbc7f"
 typography:
   display:
     fontFamily: "DM Sans, Inter, sans-serif"
@@ -120,7 +126,7 @@ Buttons, filters and navigation are full pills. Fields are 1rem, cards 1.75rem, 
 
 ## Components
 
-- **Stage:** pale lit area with a band of light behind the piece. Used for the Overview, the value or pre-order panel on an item, sign-in, and the value section of the landing page.
+- **Stage:** pale lit area with a band of light behind the piece. Used for the Overview, the value or pre-order panel on an item and sign-in.
 - **Piece card:** a photo filling a tall rounded case, with name, maker and value on a glass label.
 - **Empty case:** dark, softly lit, "No photo yet". Never an illustration.
 - **Navigation:** a floating glass bar on top for desktop, a glass pill at the bottom for phones. Active item has a white tint.
@@ -131,16 +137,21 @@ Buttons, filters and navigation are full pills. Fields are 1rem, cards 1.75rem, 
 
 ## Landing Page
 
-The landing page (`/`) uses the app's own type, colors, pills and panels, with a lighter, iOS-style glass. It adds:
+The landing page (`/`) has its own look, set by the `landing` class. The app and account screens don't use it. It draws on two references the owner chose (2026-12-28): Shaga Odyssey for the frame, nav, list and dot field, and Meme Mafia for the cards.
 
-- **3D pieces:** seven objects, one per category, modeled in code (`src/components/landing/pieces/models.ts`) from the owner's reference photos: a blank jointed figure, a graded card, a high-top, a chrome block bear, a blind box, an eight-sided watch and an unpainted big-head figure. All share one look: molded satin plastic, steel and flat print, with soft edges and the same studio light. They bring the page its color. Shapes may be familiar; names, logos and artwork are always our own, and never inside the app, where photos belong.
-- **Carousel:** the pieces stand in a ring over a soft pool of light and turn by drag, tap, arrows or keys. Nothing else shares the stage with them: no scenery, no vault door.
-- **Clear glass** (`glass`): a bright upper rim and a light tint, for the nav, the carousel's dock and labels over a piece. The app itself keeps smoked glass (`smoke`).
-- **"What do you collect?":** a search field over a home screen of boxes, one per category. Picking or typing opens a box; an unknown word gets a box of its own. Labeled as an example.
-- **Value bar:** one bar split by category, each part in its piece's color, with the list below as the key.
+- **Color:** page #060607, charcoal cards (#232526 to #131415), text #f3f4f1, secondary #adb0b1, waiting list items #75787b. All other hue comes from the pieces.
+- **The Gold Is Yours Rule.** Gold (#dcbc7f, the wordmark's hue made brighter) marks what belongs to the visitor: creating a vault, the box called Yours, their own category, the total. One lit card per group. Nav links and the search field may turn gold on hover or focus. Text on it is ink.
+- **Type:** Hanken Grotesk 500 in sentence case for titles (`headline`, 2.25 to 6rem, -0.038em), 400 for text. Geist Mono only for the nav and what a category tracks. Both have a peso sign.
+- **Frame:** a thin pale outline (`rim`, 0.75rem corners) around the first screen and the closing one. The nav sits in the frame's top edge and becomes a bar of its own on scroll.
+- **Slab:** raised charcoal card with a lit top edge, 1 to 1.25rem corners. **Well:** the hollow inside a slab where a piece sits, 0.8rem corners. **Lit:** the gold card. **Front card:** the outlined card around the front piece.
+- **Main button** (`key`): gold, 0.75rem corners, split by a hairline into label and arrow. The arrow moves on hover.
+- **3D pieces:** seven objects, one per category, modeled in code (`src/components/landing/pieces/models.ts`) from the owner's reference photos: a blank jointed figure, a graded card, a high-top, a chrome block bear, a blind box, an eight-sided watch and an unpainted big-head figure. Shapes may be familiar; names, logos and artwork are always our own, and never inside the app, where photos belong.
+- **Carousel:** the front piece stands out of its card, two smaller ones on each side. Turns by drag, tap, arrows, keys or the category list. Behind them only a dim field of rolling dots: no scenery, no vault door.
+- **"What do you collect?":** a search field over boxes of uneven size. Picking or typing opens a box; an unknown word gets a gold one. Labeled as an example.
+- **Value:** the total on a lit card, then one slab per category, each about as large as its share. Phones stack them.
 - **On the way:** pre-orders show only the piece's silhouette until it arrives.
 
-`public/pieces/*.webp` are renders of the same models at 1000px. Render them again when a model changes. The value section is the page's one stage.
+`public/pieces/*.webp` are renders of the same models at 1000px. Render them again when a model changes.
 
 ## Do's and Don'ts
 

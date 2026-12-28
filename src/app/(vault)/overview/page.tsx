@@ -1,46 +1,27 @@
 "use client";
 
-import { ArrowUpRight, ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { EmptyState, Page, PageHeader } from "@/components/page-header";
-import { PieceArt, PieceCard } from "@/components/piece";
-import { Stage, StageCut } from "@/components/stage";
+import { CategorySlabs } from "@/components/category-slabs";
+import { OverviewShowcase } from "@/components/overview-showcase";
+import { EmptyState, heading, Page, PageHeader, wrap } from "@/components/page-header";
+import { PieceCard } from "@/components/piece";
 import { ButtonLink } from "@/components/ui/button";
-import { getCategory } from "@/lib/categories";
-import { describeDue, formatMonth, today } from "@/lib/dates";
-import { isDueSoon, itemBalance, itemValue, sortPreorders, summarize, summarizePreorders, valueByCategory } from "@/lib/finance";
-import { formatPeso } from "@/lib/money";
+import { itemValue, sortPreorders, valueByCategory } from "@/lib/finance";
 import { useVault } from "@/lib/store";
-
-const heading = "title text-[2rem] sm:text-[2.75rem]";
-
-function More({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-5 text-[0.9375rem] transition-colors duration-200 hover:bg-white/10">
-      {children}<ArrowUpRight aria-hidden size={16} strokeWidth={1.5} />
-    </Link>
-  );
-}
 
 export default function OverviewPage() {
   const { items, categories } = useVault();
-  const now = today();
-  const total = summarize(items);
-  const preorders = summarizePreorders(items);
   const upcoming = sortPreorders(items.filter((item) => item.status === "preordered")).slice(0, 3);
-  const breakdown = valueByCategory(items);
+  const values = valueByCategory(items);
   const owned = items.filter((item) => item.status === "owned").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const recent = owned.slice(0, 4);
   // The most valuable pieces. With nothing owned yet, show what is coming.
   const onDisplay = [...owned].sort((a, b) => (itemValue(b) ?? -1) - (itemValue(a) ?? -1)).slice(0, 6);
-  const pieces = onDisplay.length > 0 ? onDisplay : upcoming;
 
   if (items.length === 0) {
     return (
       <Page>
         <PageHeader title="Overview" />
         <EmptyState title="Start your vault" body="Add anything you collect and what it's worth will show up here.">
-          <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
+          <ButtonLink href="/add" variant="primary" forward>Add item</ButtonLink>
         </EmptyState>
       </Page>
     );
@@ -49,101 +30,25 @@ export default function OverviewPage() {
   return (
     <>
       <h1 className="sr-only">Overview</h1>
-      <div className="relative">
-        <Stage pieces={pieces} />
+      <OverviewShowcase pieces={onDisplay.length > 0 ? onDisplay : upcoming} upcoming={upcoming} />
 
-        <StageCut>
-          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-[1.8fr_1fr_auto] xl:gap-x-7">
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-sm text-soft">Estimated collection value</dt>
-              <dd className="mt-1 text-5xl leading-none font-light tracking-tight tabular-nums sm:text-[2.5rem]">{formatPeso(total.totalValue)}</dd>
-              {total.valued < total.owned && (
-                <dd className="mt-2 text-sm text-muted">
-                  <Link href="/vault?show=unvalued" className="underline-offset-4 hover:text-ivory hover:underline">Based on {total.valued} of {total.owned} items</Link>
-                </dd>
-              )}
-            </div>
-            <div>
-              <dt className="text-sm text-soft">Total cost</dt>
-              <dd className="mt-1.5 text-lg tabular-nums">{formatPeso(total.totalCost)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-soft">Items owned</dt>
-              <dd className="mt-1.5 text-lg tabular-nums">{total.owned}</dd>
-            </div>
-          </dl>
-        </StageCut>
-
-        <section className="smoke mt-6 rounded-[2rem] p-3 xl:absolute xl:right-8 xl:bottom-8 xl:mt-0 xl:w-88">
-          <div className="flex items-start justify-between gap-4 px-3 pt-2 pb-4">
-            <div>
-              <h2 className="text-lg font-medium">Pre-orders</h2>
-              {upcoming.length > 0 && <p className="mt-0.5 text-sm text-white/80">Still to pay {formatPeso(preorders.owed)}</p>}
-            </div>
-            <Link href="/preorders" className="-my-1 grid min-h-11 content-center rounded-full px-2 text-sm text-white/80 underline-offset-4 hover:text-white hover:underline">See all</Link>
-          </div>
-          {upcoming.length === 0 ? (
-            <p className="px-3 pb-3 text-white/80">Nothing on the way.</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {upcoming.map((item) => {
-                const balance = itemBalance(item);
-                return (
-                  <li key={item.id}>
-                    <Link href={`/vault/${item.id}`} className="flex items-center gap-3 rounded-3xl bg-black/35 p-2 pr-3 transition-colors duration-200 hover:bg-black/55">
-                      <PieceArt item={item} className="size-12 shrink-0 rounded-2xl" />
-                      <span className="min-w-0 flex-1 text-sm">
-                        <span className="block truncate font-medium">{item.name}</span>
-                        <span className={isDueSoon(item, now) ? "text-ember" : "text-white/80"}>
-                          {item.balanceDueOn && balance !== 0
-                            ? describeDue(item.balanceDueOn, now)
-                            : item.expectedRelease ? `Expected ${formatMonth(item.expectedRelease)}` : "No date yet"}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-sm tabular-nums">{balance === null ? "No price" : balance === 0 ? "Paid" : formatPeso(balance)}</span>
-                      <ChevronRight aria-hidden size={16} strokeWidth={1.5} className="-ml-1 shrink-0 text-white/80" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <div className="mt-20 space-y-24 px-2 sm:px-6 lg:mt-28 lg:space-y-32 xl:px-14">
-        {recent.length > 0 && (
+      <div className={`${wrap} mt-24 space-y-24 lg:mt-32 lg:space-y-32`}>
+        {values.length > 0 && (
           <section>
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-              <h2 className={heading}>Recently added</h2>
-              <More href="/vault">Open vault</More>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
-              {recent.map((item) => <PieceCard key={item.id} item={item} />)}
-            </div>
+            <h2 className={`${heading} mb-8 lg:mb-12`}>Value by category</h2>
+            <CategorySlabs values={values} categories={categories} limit={8} linked />
           </section>
         )}
 
-        {breakdown.length > 0 && (
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-            <h2 className={heading}>Value by category</h2>
-            <ul>
-              {breakdown.map(({ categoryId, value }) => (
-                <li key={categoryId}>
-                  <Link href={`/vault?show=${categoryId}`} className="group relative flex min-h-16 items-center justify-between gap-4 border-b border-line text-lg transition-colors hover:border-white/40">
-                    <span>{getCategory(categoryId, categories).name}</span>
-                    <span className="flex items-center gap-3 tabular-nums">
-                      {formatPeso(value)}
-                      <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} className="text-soft transition-colors group-hover:text-ivory" />
-                    </span>
-                    <span
-                      aria-hidden className="absolute bottom-[-1.5px] left-0 h-0.5 min-w-1 rounded-full bg-ivory"
-                      style={{ width: `${total.totalValue ? (value / total.totalValue) * 100 : 0}%` }}
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        {owned.length > 0 && (
+          <section>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mb-12">
+              <h2 className={heading}>Recently added</h2>
+              <ButtonLink href="/vault">Open vault</ButtonLink>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {owned.slice(0, 4).map((item) => <PieceCard key={item.id} item={item} />)}
+            </div>
           </section>
         )}
       </div>

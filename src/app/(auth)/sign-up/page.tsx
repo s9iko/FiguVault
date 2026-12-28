@@ -9,7 +9,7 @@ export default function SignUpPage() {
     <>
       <AuthTitle title="Create your vault" body="Your collection stays private to you." />
       <AuthForm fields={["username", "email", "password"]} isNew submitLabel="Create account" next="/verify-email" />
-      <p className="mt-6 text-[0.9375rem] text-soft">Already have one? <Link href="/sign-in" className="py-2 text-ivory underline underline-offset-4">Sign in</Link></p>
+      <p className="mt-6 text-soft">Already have one? <Link href="/sign-in" className="py-2 text-ivory underline underline-offset-4">Sign in</Link></p>
     </>
   );
 }

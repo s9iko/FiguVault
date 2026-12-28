@@ -40,7 +40,7 @@ export function AuthForm({ fields, isNew = false, submitLabel, next }: { fields:
           error={errors.password} hint={isNew ? "At least 10 characters." : undefined}
         />
       )}
-      <Button type="submit" variant="primary" className="w-full">{submitLabel}</Button>
+      <Button type="submit" variant="primary" forward className="w-full">{submitLabel}</Button>
     </form>
   );
 }
@@ -48,8 +48,8 @@ export function AuthForm({ fields, isNew = false, submitLabel, next }: { fields:
 export function AuthTitle({ title, body }: { title: string; body: string }) {
   return (
     <header className="mb-8">
-      <h1 className="title text-4xl">{title}</h1>
-      <p className="mt-3 text-soft">{body}</p>
+      <h1 className="headline text-4xl sm:text-5xl">{title}</h1>
+      <p className="mt-4 text-lg leading-snug text-soft">{body}</p>
     </header>
   );
 }

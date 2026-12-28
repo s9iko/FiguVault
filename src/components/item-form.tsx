@@ -8,7 +8,7 @@ import { parsePeso, toInput } from "@/lib/money";
 import { useVault, type ItemDraft } from "@/lib/store";
 import type { Centavos, Item } from "@/lib/types";
 import { CategorySheet } from "./category-sheet";
-import { Button } from "./ui/button";
+import { Button, IconButton } from "./ui/button";
 import { MoneyField, SelectField, TextArea, TextField } from "./ui/field";
 
 const MAX_PHOTOS = 6;
@@ -26,7 +26,7 @@ function AttributeField({ field, value }: { field: FieldDefinition; value?: stri
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="border-t border-line pt-7">
-      <legend className="float-left mb-5 text-2xl font-light tracking-tight">{title}</legend>
+      <legend className="float-left mb-5 text-2xl font-medium tracking-tight">{title}</legend>
       <div className="clear-both grid gap-5 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
@@ -94,27 +94,25 @@ export function ItemForm({
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-[20rem_minmax(0,44rem)] lg:gap-16">
+    <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-[22rem_minmax(0,44rem)] lg:gap-16">
       <div className="lg:sticky lg:top-32 lg:self-start">
-        <p className="mb-2 text-sm text-ivory/80">Photos</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div role="group" aria-label="Photos" className="front-card grid grid-cols-3 gap-2 rounded-box p-2">
           {photos.map((photo, index) => (
-            <div key={photo} className={clsx("relative overflow-hidden", index === 0 ? "col-span-3 aspect-[4/5] max-lg:aspect-square rounded-[2rem]" : "aspect-square rounded-2xl")}>
+            <div key={photo} className={clsx("relative overflow-hidden", index === 0 ? "col-span-3 aspect-[4/5] rounded-well max-lg:aspect-square" : "aspect-square rounded-lg")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt={index === 0 ? "Cover photo" : `Photo ${index + 1}`} className="size-full object-cover" />
-              <button
-                type="button" aria-label={`Remove photo ${index + 1}`}
-                onClick={() => setPhotos((all) => all.filter((entry) => entry !== photo))}
-                className={clsx("smoke absolute grid place-items-center rounded-full", index === 0 ? "top-3 right-3 size-11" : "top-1 right-1 size-9")}
+              <IconButton
+                label={`Remove photo ${index + 1}`} onClick={() => setPhotos((all) => all.filter((entry) => entry !== photo))}
+                className={clsx("absolute! top-1.5 right-1.5", index > 0 && "size-9!")}
               >
-                <X size={15} />
-              </button>
+                <X size={16} strokeWidth={1.75} />
+              </IconButton>
               {index === 0 ? (
-                <span className="smoke absolute bottom-3 left-3 rounded-full px-4 py-1.5 text-sm">Cover</span>
+                <span className="slab absolute bottom-3 left-3 rounded-lg px-3 py-1.5 text-sm">Cover</span>
               ) : (
                 <button
                   type="button" onClick={() => setPhotos((all) => [photo, ...all.filter((entry) => entry !== photo)])}
-                  className="smoke absolute inset-x-1 bottom-1 rounded-full py-1.5 text-center text-xs"
+                  className="slab absolute inset-x-1 bottom-1 rounded-md py-1.5 text-center text-xs"
                 >
                   Set as cover
                 </button>
@@ -124,8 +122,8 @@ export function ItemForm({
           {photos.length < MAX_PHOTOS && (
             <label
               className={clsx(
-                "case grid cursor-pointer place-items-center content-center gap-2 border border-line text-sm transition-colors hover:border-white/35 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
-                photos.length === 0 ? "col-span-3 h-40 rounded-[2rem] lg:aspect-[4/5] lg:h-auto" : "aspect-square rounded-2xl",
+                "well grid cursor-pointer place-items-center content-center gap-2 text-soft transition duration-200 hover:text-ivory hover:brightness-125 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
+                photos.length === 0 ? "col-span-3 h-44 rounded-well lg:aspect-[4/5] lg:h-auto" : "aspect-square rounded-lg text-sm",
               )}
             >
               <ImagePlus size={24} strokeWidth={1.25} />
@@ -141,13 +139,13 @@ export function ItemForm({
 
       <div className="space-y-8">
       {!item && (
-        <div role="radiogroup" aria-label="Status" className="grid max-w-sm grid-cols-2 rounded-full bg-surface p-1">
+        <div role="radiogroup" aria-label="Status" className="grid max-w-sm grid-cols-2 gap-1 rounded-xl border border-rim bg-surface p-1">
           {([["owned", "I own it"], ["preordered", "Pre-order"]] as const).map(([value, label]) => (
             <label
               key={value}
               className={clsx(
-                "grid h-10 cursor-pointer place-items-center rounded-full text-[0.9375rem] font-medium transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
-                status === value ? "bg-ivory text-obsidian" : "text-soft",
+                "grid h-11 cursor-pointer place-items-center rounded-lg font-medium transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
+                status === value ? "bg-white/15 text-ivory" : "text-soft hover:text-ivory",
               )}
             >
               <input type="radio" name="status" value={value} checked={status === value} onChange={() => setStatus(value)} className="sr-only" />
@@ -196,7 +194,7 @@ export function ItemForm({
         </Group>
       </div>
 
-      <Button type="submit" variant="primary" className="w-full sm:w-auto sm:px-10">{submitLabel}</Button>
+      <Button type="submit" variant="primary" forward className="w-full sm:w-auto">{submitLabel}</Button>
       </div>
     </form>
   );

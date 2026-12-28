@@ -5,7 +5,7 @@ primary_target: "src/app/page.tsx"
 related_targets: []
 ---
 
-Mode: Persuade. Scope: the landing page only; the app and account screens keep their own look. Audience: collectors of anything without an account. Job: create a vault. Feeling: pride in the collection. No photos exist; the owner asked for 3D models (2026-12-28), which replaces the earlier rule against generated pieces on this page only. Example prices are sample data and are labeled as such. Models follow the owner's reference photos, with our own names, logos and artwork, never a real brand's.
+Mode: Persuade. Scope: the landing page; since 2026-12-29 every other page shares its look and components. Audience: collectors of anything without an account. Job: create a vault. Feeling: pride in the collection. No photos exist; the owner asked for 3D models (2026-12-28), which replaces the earlier rule against generated pieces on this page only. Example prices are sample data and are labeled as such. Models follow the owner's reference photos, with our own names, logos and artwork, never a real brand's.
 
 Redesigned 2026-12-28 at the owner's request. Keep: the 3D models, the copy, every section. Replace: navbar, cards, buttons, type and layout.
 

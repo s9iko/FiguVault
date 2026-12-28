@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronLeft, Plus, Search, X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -9,6 +9,9 @@ import type { Category } from "@/lib/categories";
 import { itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import type { Item } from "@/lib/types";
+import { FactList } from "../page-header";
+import { LitTile } from "../lit-tile";
+import { SearchField } from "../ui/field";
 import { CreateVault } from "./cta";
 
 const stem = (word: string) => word.toLowerCase().replace(/e?s?$/, "");
@@ -51,26 +54,7 @@ export function CollectExplorer({ items, categories, heading }: { items: Item[];
     <div>
       <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-2">
         {heading}
-        <div className="relative">
-          <Search aria-hidden size={22} strokeWidth={1.75} className="absolute top-1/2 left-5 -translate-y-1/2 text-soft" />
-          <input
-            ref={field} id="collect" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={40}
-            placeholder="Type anything" autoComplete="off" enterKeyHint="done"
-            className="h-16 w-full rounded-xl border border-rim bg-surface pr-16 pl-14 text-xl tracking-tight caret-gold transition-colors duration-200 placeholder:text-soft hover:border-white/60 focus:border-gold focus:outline-none"
-          />
-          {query && (
-            <button
-              type="button" aria-label="Clear"
-              onClick={() => {
-                setQuery("");
-                field.current?.focus();
-              }}
-              className="absolute top-1/2 right-2.5 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-soft transition-colors hover:text-ivory"
-            >
-              <X size={20} strokeWidth={1.75} />
-            </button>
-          )}
-        </div>
+        <SearchField ref={field} id="collect" value={query} onSearch={setQuery} maxLength={40} placeholder="Type anything" enterKeyHint="done" />
       </div>
 
       {/* Holds its height, so the page below stays put while typing */}
@@ -95,17 +79,14 @@ export function CollectExplorer({ items, categories, heading }: { items: Item[];
               </li>
             ))}
             <li className="max-lg:h-52 lg:col-span-2">
-              <button type="button" onClick={() => field.current?.focus()} className="lit group relative block size-full rounded-2xl text-left transition duration-200 hover:brightness-105 active:scale-[0.985]">
-                <Plus aria-hidden strokeWidth={1.25} className="absolute top-4 right-4 size-14 transition-transform duration-500 ease-out group-hover:rotate-90 lg:size-20" />
-                <span className="headline absolute bottom-4 left-5 text-3xl lg:text-5xl">Yours</span>
-              </button>
+              <LitTile onClick={() => field.current?.focus()}>Yours</LitTile>
             </li>
           </ul>
         ) : (
           <div aria-live="polite" className="grid gap-3 lg:min-h-[43.5rem] lg:grid-cols-2">
             <div
               style={category && shared(category.id)}
-              className={clsx("relative aspect-square overflow-hidden rounded-[1.25rem] sm:aspect-[4/3] lg:aspect-auto", category ? "slab" : "lit")}
+              className={clsx("relative aspect-square overflow-hidden rounded-box sm:aspect-[4/3] lg:aspect-auto", category ? "slab" : "lit")}
             >
               {category ? (
                 <Image src={`/pieces/${category.id}.webp`} alt="" fill sizes="(min-width: 1024px) 44rem, 100vw" className="object-contain p-[7%]" />
@@ -113,7 +94,7 @@ export function CollectExplorer({ items, categories, heading }: { items: Item[];
                 <p className="headline absolute inset-x-6 bottom-6 text-5xl wrap-anywhere sm:inset-x-9 sm:bottom-9 sm:text-7xl">{typed}</p>
               )}
             </div>
-            <div className="slab flex flex-col rounded-[1.25rem] p-6 sm:p-9">
+            <div className="slab flex flex-col rounded-box p-6 sm:p-9">
               <button type="button" onClick={() => go("", category?.id)} className="-ml-2 flex min-h-11 items-center gap-1 self-start pr-3 text-soft transition-colors hover:text-ivory">
                 <ChevronLeft size={20} strokeWidth={1.75} />All boxes
               </button>
@@ -123,19 +104,15 @@ export function CollectExplorer({ items, categories, heading }: { items: Item[];
                   <p className="mt-4 text-lg leading-snug text-soft">
                     Keeps track of {new Intl.ListFormat("en").format(category.fields.map(({ label }) => label.toLowerCase()))}.
                   </p>
-                  <dl className="mt-10 lg:mt-auto">
-                    {[
+                  <FactList
+                    className="mt-10 lg:mt-auto"
+                    rows={[
                       ["Example", item.name],
-                      ...category.fields.filter(({ key }) => item.attributes[key]).map(({ key, label, unit }) => [label, `${item.attributes[key]}${unit ? ` ${unit}` : ""}`]),
+                      ...category.fields.filter(({ key }) => item.attributes[key]).map(({ key, label, unit }) => [label, `${item.attributes[key]}${unit ? ` ${unit}` : ""}`] as const),
                       ["Paid", item.price === 0 ? "A gift" : item.price === null ? "Not recorded" : formatPeso(item.price)],
                       ["Worth", worth(item)],
-                    ].map(([label, value]) => (
-                      <div key={label} className="flex min-h-14 items-center justify-between gap-6 border-t border-line py-2">
-                        <dt className="text-soft">{label}</dt>
-                        <dd className="text-right text-lg">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                    ]}
+                  />
                 </>
               ) : (
                 <div className="mt-auto pt-10">

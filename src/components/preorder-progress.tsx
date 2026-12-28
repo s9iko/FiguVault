@@ -13,7 +13,7 @@ export function PreorderProgress({ item, large = false }: { item: Item; large?: 
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className={clsx("tracking-tight tabular-nums", large ? "text-5xl font-light" : "text-2xl font-light")}>
+        <p className={clsx("tracking-tight tabular-nums", large ? "text-5xl font-medium" : "text-2xl")}>
           {balance === null ? "Price not set" : balance === 0 ? "Fully paid" : `${formatPeso(balance)} left`}
         </p>
         {item.balanceDueOn && balance !== 0 && (

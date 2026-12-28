@@ -1,15 +1,18 @@
 "use client";
 
 import clsx from "clsx";
-import { LayoutGrid, List, Search } from "lucide-react";
+import { LayoutGrid, List } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { itemValue } from "@/lib/finance";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
-import { EmptyState, Page, PageHeader } from "./page-header";
+import { LitTile } from "./lit-tile";
+import { EmptyState, heading, Page, PageHeader } from "./page-header";
 import { PieceCard, PieceRow } from "./piece";
+import { IndexList } from "./showcase";
 import { Button, ButtonLink, IconButton } from "./ui/button";
+import { control, SearchField } from "./ui/field";
 
 const last = (value: number | null) => value ?? -Infinity;
 const sorts: Record<string, { label: string; compare: (a: Item, b: Item) => number }> = {
@@ -27,6 +30,7 @@ export function VaultBrowser() {
   const { items, categories } = useVault();
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
+  const field = useRef<HTMLInputElement>(null);
   const filter = params.get("show") ?? "all";
   const sort = sorts[params.get("sort") ?? ""] ? params.get("sort")! : "newest";
   const asList = params.get("view") === "list";
@@ -57,70 +61,58 @@ export function VaultBrowser() {
       <Page>
         <PageHeader title="Vault" />
         <EmptyState title="Your vault is empty" body="Add the first thing you collect. A name and category are enough to start.">
-          <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
+          <ButtonLink href="/add" variant="primary" forward>Add item</ButtonLink>
         </EmptyState>
       </Page>
     );
   }
 
   const count = shown.length === owned.length ? `${owned.length} items` : `${shown.length} of ${owned.length} items`;
+  const everything = shown.length === owned.length;
   return (
     <Page>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mb-12">
-        <div className="flex items-baseline gap-4">
-          <h1 className="title text-6xl lg:text-8xl">Vault</h1>
-          <p aria-live="polite" className="text-soft tabular-nums">{count}</p>
-        </div>
-        <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:flex-1 lg:justify-end">
-          <div className="relative min-w-0 flex-[1_1_100%] sm:flex-[1_1_16rem] lg:max-w-md">
-            <Search aria-hidden size={18} strokeWidth={1.5} className="absolute top-1/2 left-5 -translate-y-1/2 text-soft" />
-            <input
-              type="search" aria-label="Search your vault" placeholder="Search your vault" value={query}
-              onChange={(event) => search(event.target.value)}
-              className="h-12 w-full rounded-full border border-white/20 bg-white/6 pr-5 pl-12 transition-colors duration-200 placeholder:text-soft hover:border-white/35 focus:border-ivory focus:outline-none"
-            />
-          </div>
-          <select
-            aria-label="Sort by" value={sort} onChange={(event) => setParam("sort", event.target.value, "newest")}
-            className="h-12 flex-1 rounded-full border border-white/20 bg-surface px-5 transition-colors duration-200 hover:border-white/35 sm:flex-none"
-          >
-            {Object.entries(sorts).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-          <IconButton label={asList ? "Show as grid" : "Show as list"} className="size-12 border border-white/20 bg-white/6" onClick={() => setParam("view", asList ? "grid" : "list", "grid")}>
-            {asList ? <LayoutGrid size={18} strokeWidth={1.5} /> : <List size={18} strokeWidth={1.5} />}
-          </IconButton>
-        </div>
+      <header className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-2">
+        <h1 className={heading}>Vault</h1>
+        <SearchField ref={field} aria-label="Search your vault" placeholder="Search your vault" value={query} onSearch={search} enterKeyHint="search" />
       </header>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
-        <div
-          role="group" aria-label="Filter"
-          className="-mx-5 flex gap-1.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:sticky lg:top-28 lg:mx-0 lg:flex-col lg:self-start lg:overflow-visible lg:p-0"
-        >
-          {filters.map(({ id, label }) => (
-            <button
-              key={id} type="button" aria-pressed={id === active.id} onClick={() => setParam("show", id, "all")}
-              className={clsx(
-                "h-11 shrink-0 truncate rounded-full px-5 text-left text-[0.9375rem] transition-colors duration-200",
-                id === active.id ? "bg-ivory text-obsidian" : "bg-white/6 text-soft hover:text-ivory lg:bg-transparent lg:hover:bg-white/6",
-              )}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="mt-6 grid grid-cols-1 gap-x-10 gap-y-5 lg:mt-12 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <div role="group" aria-label="Filter" className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
+          <IndexList
+            entries={filters.map(({ id, label }) => ({ id, name: label }))} current={active.id} onPick={(id) => setParam("show", id, "all")}
+            className="max-lg:-mx-4 max-lg:flex max-lg:gap-6 max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none] sm:max-lg:-mx-8 sm:max-lg:px-8"
+          />
         </div>
 
-        {shown.length === 0 ? (
-          <EmptyState title="Nothing matches" body="Try a different word or filter.">
-            <Button onClick={() => { search(""); setParam("show", "all", "all"); }}>Clear search and filter</Button>
-          </EmptyState>
-        ) : asList ? (
-          <div className="space-y-2">{shown.map((item) => <PieceRow key={item.id} item={item} />)}</div>
-        ) : (
-          <div className="grid grid-cols-2 content-start gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4 xl:gap-5">
-            {shown.map((item) => <PieceCard key={item.id} item={item} morph />)}
+        <div className="min-w-0">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p aria-live="polite" className="text-soft">{count}</p>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Sort by" value={sort} onChange={(event) => setParam("sort", event.target.value, "newest")}
+                className={clsx(control, "h-11 w-auto!")}
+              >
+                {Object.entries(sorts).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              <IconButton label={asList ? "Show as grid" : "Show as list"} onClick={() => setParam("view", asList ? "grid" : "list", "grid")}>
+                {asList ? <LayoutGrid size={18} strokeWidth={1.75} /> : <List size={18} strokeWidth={1.75} />}
+              </IconButton>
+            </div>
           </div>
-        )}
+
+          {shown.length === 0 ? (
+            <EmptyState title="Nothing matches" body="Try a different word or filter.">
+              <Button onClick={() => { search(""); setParam("show", "all", "all"); }}>Clear search and filter</Button>
+            </EmptyState>
+          ) : asList ? (
+            <div className="space-y-2">{shown.map((item) => <PieceRow key={item.id} item={item} />)}</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {shown.map((item) => <PieceCard key={item.id} item={item} morph />)}
+              {everything && <LitTile href="/add" className="min-h-52">Add item</LitTile>}
+            </div>
+          )}
+        </div>
       </div>
     </Page>
   );

@@ -2,7 +2,7 @@
 
 import { CategorySheet } from "@/components/category-sheet";
 import { ConfirmSheet } from "@/components/money-sheets";
-import { Page, PageHeader } from "@/components/page-header";
+import { SplitPage } from "@/components/page-header";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { toCsv } from "@/lib/csv";
 import { today } from "@/lib/dates";
@@ -10,10 +10,10 @@ import { useVault } from "@/lib/store";
 
 function Row({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-line bg-surface p-5 sm:p-7">
+    <section className="flex flex-wrap items-center justify-between gap-4 slab rounded-box p-5 sm:p-7">
       <div className="max-w-md min-w-0">
-        <h2 className="text-lg font-medium">{title}</h2>
-        <p className="mt-1 text-[0.9375rem] text-soft">{body}</p>
+        <h2 className="text-2xl leading-snug font-medium tracking-tight">{title}</h2>
+        <p className="mt-1 text-soft">{body}</p>
       </div>
       {children}
     </section>
@@ -32,9 +32,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <Page>
-      <PageHeader title="Settings" />
-      <div className="max-w-3xl space-y-2.5">
+    <SplitPage title="Settings">
+      <div className="space-y-3">
       <Row title="Account" body="You're looking at sample data. Accounts arrive when the database is connected.">
         <ButtonLink href="/sign-in">See sign-in screen</ButtonLink>
       </Row>
@@ -71,6 +70,6 @@ export default function SettingsPage() {
         <Button onClick={download}>Download CSV</Button>
       </Row>
       </div>
-    </Page>
+    </SplitPage>
   );
 }

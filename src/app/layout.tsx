@@ -1,23 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Inter } from "next/font/google";
+import { Geist_Mono, Hanken_Grotesk, Inter } from "next/font/google";
 import "./globals.css";
 
-// latin-ext carries the peso sign
-const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
-// DM Sans has no peso sign, so Inter supplies it. The automatic Arial fallback would get there first.
-const dmSans = DM_Sans({ variable: "--font-dm-sans", adjustFontFallback: false, subsets: ["latin", "latin-ext"], axes: ["opsz"] });
+// Both carry the peso sign
+const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin", "latin-ext"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// The wordmark only
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "FiguVault", template: "%s | FiguVault" },
   description: "A private vault for your collectibles.",
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b0d", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#060607", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${dmSans.variable} antialiased`}>
-      <body className="min-h-dvh">{children}</body>
+    <html lang="en" className={`${hanken.variable} ${geistMono.variable} ${inter.variable} antialiased`}>
+      <body className="min-h-dvh overflow-x-clip">{children}</body>
     </html>
   );
 }

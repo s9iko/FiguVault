@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "A private vault for your collectibles.",
 };
 
-export const viewport: Viewport = { themeColor: "#111214", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0b0b0d", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

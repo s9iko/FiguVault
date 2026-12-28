@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T00:00:00Z",
+  "title": "Design System: FiguVault",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "smoke",
+        "value": "0 24px 48px -24px rgb(0 0 0 / 0.55)",
+        "purpose": "Under smoked glass"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "All entrances"
+      },
+      {
+        "name": "turn",
+        "value": "620ms",
+        "purpose": "A piece turning into the light on the stage"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action.",
+      "html": "<button class=\"ds-primary\">Save item</button>",
+      "css": ".ds-primary{background:#f4f4f6;color:#0b0b0d;border:0;border-radius:9999px;min-height:44px;padding:0 20px;font:500 15px 'DM Sans',sans-serif}.ds-primary:hover{background:rgb(244 244 246 / .85)}.ds-primary:focus-visible{outline:2px solid #f4f4f6;outline-offset:2px}.ds-primary:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Other actions.",
+      "html": "<button class=\"ds-secondary\">Mark as arrived</button>",
+      "css": ".ds-secondary{background:#2a2b30;color:#f4f4f6;border:0;border-radius:9999px;min-height:44px;padding:0 20px;font:500 15px 'DM Sans',sans-serif}.ds-secondary:hover{background:#373940}.ds-secondary:focus-visible{outline:2px solid #f4f4f6;outline-offset:2px}.ds-secondary:active{transform:scale(.98)}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text and money entry.",
+      "html": "<input class=\"ds-field\" placeholder=\"Name\">",
+      "css": ".ds-field{background:#17181b;color:#f4f4f6;border:1px solid rgb(255 255 255 / .15);border-radius:16px;height:48px;padding:0 16px;font:400 16px 'DM Sans',sans-serif}.ds-field:hover{border-color:rgb(255 255 255 / .3)}.ds-field:focus{border-color:#f4f4f6;outline:none}"
+    },
+    {
+      "name": "Smoked glass",
+      "kind": "custom",
+      "description": "Labels, navigation and sheets over photos or the stage.",
+      "html": "<div class=\"ds-smoke\">Kamen Rider Black RX</div>",
+      "css": ".ds-smoke{background:linear-gradient(160deg,rgb(255 255 255 / .16),rgb(255 255 255 / .03) 45%),rgb(22 23 27 / .74);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgb(255 255 255 / .16);border-radius:22px;padding:14px 16px;color:#f4f4f6;font:500 15px 'DM Sans',sans-serif;box-shadow:0 24px 48px -24px rgb(0 0 0 / .55)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Stage and the Archive",
+    "rules": [
+      {
+        "name": "The Same Names Rule",
+        "body": "On the stage the color names keep their meaning and switch to dark values; glass and display cases switch them back. Use the names, never a fixed color, so a component works in both places.",
+        "section": "colors"
+      },
+      {
+        "name": "The Something Behind It Rule",
+        "body": "Glass sits over a photo, the stage or moving content. On a plain background use Surface.",
+        "section": "elevation"
+      }
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "f7916f44c82c7b5e28431e1bad865f06a8436bf43a31e756412bfee9506e227c"
+  }
+}

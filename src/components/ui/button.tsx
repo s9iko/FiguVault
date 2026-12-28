@@ -2,7 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 
 const variants = {
-  primary: "bg-gold text-obsidian hover:bg-gold-bright",
+  primary: "bg-ivory text-obsidian hover:bg-ivory/85",
   secondary: "bg-elevated text-ivory hover:bg-elevated-bright",
   quiet: "text-ivory/80 hover:bg-elevated hover:text-ivory",
   danger: "bg-loss text-obsidian hover:brightness-105",

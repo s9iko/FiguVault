@@ -5,19 +5,19 @@ import { ViewTransition } from "react";
 import { itemProfit, itemReturn, itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import type { Item } from "@/lib/types";
-import { Profit } from "../profit";
+import { Profit } from "./profit";
 
-export const maker = (item: Item) => item.productLine || item.manufacturer || item.series;
+const maker = (item: Item) => item.productLine || item.manufacturer || item.series;
 
 /** The cover photo, or an empty case. `className` sets the size and corners. */
-export function PieceArt({ item, label = false, className }: { item: Item; label?: boolean; className?: string }) {
+export function PieceArt({ item, photo = item.photos[0], label = false, className }: { item: Item; photo?: string; label?: boolean; className?: string }) {
   return (
     <span className={clsx("case relative grid place-items-center overflow-hidden after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-white/12", className)}>
-      {item.photos[0] ? (
+      {photo ? (
         // Photos are already resized before upload, so next/image adds nothing
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={item.photos[0]} alt={item.name}
+          src={photo} alt={item.name}
           className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
       ) : (

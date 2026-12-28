@@ -27,7 +27,7 @@ function AttributeField({ field, value }: { field: FieldDefinition; value?: stri
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="border-t border-line pt-7">
-      <legend className="float-left mb-5 text-lg font-semibold tracking-tight">{title}</legend>
+      <legend className="float-left mb-5 text-2xl font-light tracking-tight">{title}</legend>
       <div className="clear-both grid gap-5 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
@@ -102,44 +102,27 @@ export function ItemForm({
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="max-w-2xl space-y-8">
-      {!item && (
-        <div role="radiogroup" aria-label="Status" className="grid max-w-sm grid-cols-2 rounded-full bg-surface p-1">
-          {([["owned", "I own it"], ["preordered", "Pre-order"]] as const).map(([value, label]) => (
-            <label
-              key={value}
-              className={clsx(
-                "grid h-10 cursor-pointer place-items-center rounded-full text-[0.9375rem] font-medium transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-gold",
-                status === value ? "bg-elevated text-ivory" : "text-soft",
-              )}
-            >
-              <input type="radio" name="status" value={value} checked={status === value} onChange={() => setStatus(value)} className="sr-only" />
-              {label}
-            </label>
-          ))}
-        </div>
-      )}
-
-      <div>
+    <form ref={form} onSubmit={submit} noValidate className="grid grid-cols-1 gap-8 lg:grid-cols-[20rem_minmax(0,44rem)] lg:gap-16">
+      <div className="lg:sticky lg:top-32 lg:self-start">
         <p className="mb-2 text-sm text-ivory/80">Photos</p>
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-3 gap-2">
           {photos.map((photo, index) => (
-            <div key={photo} className="relative size-24 overflow-hidden rounded-xl">
+            <div key={photo} className={clsx("relative overflow-hidden", index === 0 ? "col-span-3 aspect-[4/5] max-lg:aspect-square rounded-[2rem]" : "aspect-square rounded-2xl")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo} alt={index === 0 ? "Cover photo" : `Photo ${index + 1}`} className="size-full object-cover" />
               <button
                 type="button" aria-label={`Remove photo ${index + 1}`}
                 onClick={() => setPhotos((all) => all.filter((entry) => entry !== photo))}
-                className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-obsidian/80"
+                className={clsx("smoke absolute grid place-items-center rounded-full", index === 0 ? "top-3 right-3 size-11" : "top-1 right-1 size-9")}
               >
                 <X size={15} />
               </button>
               {index === 0 ? (
-                <span className="absolute inset-x-0 bottom-0 bg-obsidian/75 py-0.5 text-center text-xs">Cover</span>
+                <span className="smoke absolute bottom-3 left-3 rounded-full px-4 py-1.5 text-sm">Cover</span>
               ) : (
                 <button
                   type="button" onClick={() => setPhotos((all) => [photo, ...all.filter((entry) => entry !== photo)])}
-                  className="absolute inset-x-0 bottom-0 bg-obsidian/75 py-0.5 text-center text-xs"
+                  className="smoke absolute inset-x-1 bottom-1 rounded-full py-1.5 text-center text-xs"
                 >
                   Set as cover
                 </button>
@@ -147,8 +130,13 @@ export function ItemForm({
             </div>
           ))}
           {photos.length < MAX_PHOTOS && (
-            <label className="grid size-24 cursor-pointer place-items-center content-center gap-1.5 rounded-xl bg-elevated text-xs text-soft transition-colors hover:text-ivory has-focus-visible:outline-2 has-focus-visible:outline-gold">
-              <ImagePlus size={22} strokeWidth={1.5} />
+            <label
+              className={clsx(
+                "case grid cursor-pointer place-items-center content-center gap-2 border border-line text-sm transition-colors hover:border-white/35 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
+                photos.length === 0 ? "col-span-3 h-40 rounded-[2rem] lg:aspect-[4/5] lg:h-auto" : "aspect-square rounded-2xl",
+              )}
+            >
+              <ImagePlus size={24} strokeWidth={1.25} />
               Add photos
               <input
                 type="file" accept="image/*" multiple className="sr-only"
@@ -158,6 +146,24 @@ export function ItemForm({
           )}
         </div>
       </div>
+
+      <div className="space-y-8">
+      {!item && (
+        <div role="radiogroup" aria-label="Status" className="grid max-w-sm grid-cols-2 rounded-full bg-surface p-1">
+          {([["owned", "I own it"], ["preordered", "Pre-order"]] as const).map(([value, label]) => (
+            <label
+              key={value}
+              className={clsx(
+                "grid h-10 cursor-pointer place-items-center rounded-full text-[0.9375rem] font-medium transition-colors duration-200 has-focus-visible:outline-2 has-focus-visible:outline-ivory",
+                status === value ? "bg-ivory text-obsidian" : "text-soft",
+              )}
+            >
+              <input type="radio" name="status" value={value} checked={status === value} onChange={() => setStatus(value)} className="sr-only" />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Name" name="name" defaultValue={item?.name} error={errors.name} placeholder="Kamen Rider Black RX" autoComplete="off" className="sm:col-span-2" />
@@ -178,14 +184,14 @@ export function ItemForm({
           <MoneyField label="Fees and customs" name="fees" defaultValue={toInput(item?.fees ?? null)} error={errors.fees} />
         </div>
         {!showExtras && (
-          <button type="button" onClick={() => setShowExtras(true)} className="min-h-11 justify-self-start text-[0.9375rem] text-gold sm:col-span-2">
+          <button type="button" onClick={() => setShowExtras(true)} className="min-h-11 justify-self-start text-[0.9375rem] underline underline-offset-4 sm:col-span-2">
             Add shipping or fees
           </button>
         )}
       </div>
 
       {!showDetails && (
-        <Button variant="quiet" className="-ml-5" onClick={() => setShowDetails(true)}>More details<ChevronDown size={18} /></Button>
+        <div><Button variant="quiet" className="-ml-5" onClick={() => setShowDetails(true)}>More details<ChevronDown size={18} /></Button></div>
       )}
       <div className={clsx("space-y-8", !showDetails && "hidden")}>
         <Group title="About">
@@ -224,7 +230,7 @@ export function ItemForm({
               <p className="mb-2 text-sm text-ivory/80">Collections</p>
               <div className="flex flex-wrap gap-2">
                 {collections.map((collection) => (
-                  <label key={collection.id} className="cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm text-soft transition-colors has-checked:border-gold has-checked:text-ivory has-focus-visible:outline-2 has-focus-visible:outline-gold">
+                  <label key={collection.id} className="cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm text-soft transition-colors has-checked:border-ivory has-checked:text-ivory has-focus-visible:outline-2 has-focus-visible:outline-ivory">
                     <input type="checkbox" name="collection" value={collection.id} defaultChecked={item?.collectionIds.includes(collection.id)} className="sr-only" />
                     {collection.name}
                   </label>
@@ -237,6 +243,7 @@ export function ItemForm({
       </div>
 
       <Button type="submit" variant="primary" className="w-full sm:w-auto sm:px-10">{submitLabel}</Button>
+      </div>
     </form>
   );
 }

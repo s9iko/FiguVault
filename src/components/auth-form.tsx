@@ -48,8 +48,8 @@ export function AuthForm({ fields, isNew = false, submitLabel, next }: { fields:
 export function AuthTitle({ title, body }: { title: string; body: string }) {
   return (
     <header className="mb-8">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-2 text-soft">{body}</p>
+      <h1 className="title text-4xl">{title}</h1>
+      <p className="mt-3 text-soft">{body}</p>
     </header>
   );
 }

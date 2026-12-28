@@ -1,57 +1,61 @@
 @import "tailwindcss";
 
-/* Obsidian & Champagne. Gold is reserved for actions and the active state. */
+/* A lit stage above a dark archive. White is for actions and the active state,
+   ember only for things that are due. */
 @theme {
-  --color-obsidian: #111214;
-  --color-surface: #1b1d20;
-  --color-elevated: #242629;
-  --color-gold: #c6a875;
-  --color-ivory: #f1ede5;
-  --color-muted: #858585;
-  /* Secondary text on elevated surfaces, where muted falls below 4.5:1 */
-  --color-soft: #9a9a9a;
-  --color-gain: #8fb996;
-  --color-loss: #d98f86;
-  --color-line: rgb(241 237 229 / 0.08);
-
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --color-gold-bright: #d2b685;
-  --color-elevated-bright: #2e3034;
-  --radius-card: 1.25rem;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* The new look: a lit stage above a dark archive. It applies to pages inside
-   data-look="showroom" and to the sheets they open. Once every page has moved
-   over, these values replace the ones above. */
-@theme {
-  --color-stage: #e6e7ea;
-  --color-ink: #101113;
-  --color-ink-soft: #4b4d54;
-  --color-ember: #ffb16b;
-}
-:root:has([data-look="showroom"]) {
   --color-obsidian: #0b0b0d;
   --color-surface: #17181b;
   --color-elevated: #2a2b30;
   --color-elevated-bright: #373940;
-  --color-gold: #f4f4f6;
-  --color-gold-bright: #ffffff;
   --color-ivory: #f4f4f6;
-  --color-muted: #a0a2a9;
   --color-soft: #b4b6bd;
+  --color-muted: #a0a2a9;
   --color-gain: #93d6a8;
   --color-loss: #ffa297;
+  --color-ember: #ffb16b;
   --color-line: rgb(255 255 255 / 0.12);
+  --color-ink: #101113;
+
   --font-sans: var(--font-dm-sans), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 1.75rem;
-  --glass-fill: linear-gradient(160deg, rgb(255 255 255 / 0.12), transparent 45%), rgb(24 25 29 / 0.82);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
-  [data-look="showroom"] ::selection {
-    background: var(--color-ember);
-    color: var(--color-ink);
+  /* Under the lights the same color names turn dark, so components work on both */
+  .stage-light {
+    --color-obsidian: #ffffff;
+    --color-surface: rgb(255 255 255 / 0.6);
+    --color-elevated: rgb(16 17 19 / 0.09);
+    --color-elevated-bright: rgb(16 17 19 / 0.16);
+    --color-ivory: #101113;
+    --color-soft: #45474e;
+    --color-muted: #45474e;
+    --color-gain: #16602f;
+    --color-loss: #9c2a20;
+    --color-ember: #8a4000;
+    --color-line: rgb(16 17 19 / 0.18);
+    color: var(--color-ivory);
+  }
+  /* Glass and display cases stay dark, even on the stage */
+  .smoke,
+  .case {
+    --color-obsidian: #0b0b0d;
+    --color-surface: #17181b;
+    --color-elevated: #2a2b30;
+    --color-elevated-bright: #373940;
+    --color-ivory: #f4f4f6;
+    --color-soft: #c6c8ce;
+    --color-muted: #b4b6bd;
+    --color-gain: #93d6a8;
+    --color-loss: #ffa297;
+    --color-ember: #ffb16b;
+    --color-line: rgb(255 255 255 / 0.12);
+    color: var(--color-ivory);
+  }
+  ::selection {
+    background: var(--color-ivory);
+    color: var(--color-obsidian);
   }
   html {
     color-scheme: dark;
@@ -67,27 +71,12 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--color-ivory);
     outline-offset: 2px;
   }
 }
 
-/* Only for layers that float over content */
-@utility glass {
-  background: var(--glass-fill, rgb(27 29 32 / 0.72));
-  backdrop-filter: blur(24px) saturate(1.4);
-  border: 1px solid var(--color-line);
-}
-
-/* A display cabinet lit from above */
-@utility vitrine {
-  background:
-    radial-gradient(90% 65% at 50% 0%, rgb(241 237 229 / 0.13), transparent 70%),
-    linear-gradient(to bottom, transparent 82%, rgb(0 0 0 / 0.28)),
-    var(--color-surface);
-}
-
-/* Smoked glass */
+/* Smoked glass, for layers over photos, the stage or the page. --smoke sets its density */
 @utility smoke {
   background:
     linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 45%),

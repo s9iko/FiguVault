@@ -3,10 +3,10 @@
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ValueSheet } from "@/components/money-sheets";
-import { EmptyState, PageHeader } from "@/components/page-header";
+import { EmptyState, Page, PageHeader } from "@/components/page-header";
 import { Profit } from "@/components/profit";
-import { PieceArt, PieceCard } from "@/components/showroom/piece";
-import { Stage, StageCut } from "@/components/showroom/stage";
+import { PieceArt, PieceCard } from "@/components/piece";
+import { Stage, StageCut } from "@/components/stage";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { getCategory } from "@/lib/categories";
 import { describeDue, formatDate, formatMonth, today } from "@/lib/dates";
@@ -42,12 +42,12 @@ export default function OverviewPage() {
 
   if (items.length === 0) {
     return (
-      <div className="px-3 pt-6 lg:px-6 lg:pt-28">
+      <Page>
         <PageHeader title="Overview" />
         <EmptyState title="Start your vault" body="Add a figure, kit or statue and its cost and value will show up here.">
           <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
         </EmptyState>
-      </div>
+      </Page>
     );
   }
 

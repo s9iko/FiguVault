@@ -9,8 +9,8 @@ import { today } from "@/lib/dates";
 import { itemProfit, itemValue, needsReview } from "@/lib/finance";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
-import { EmptyState, PageHeader } from "./page-header";
-import { PieceCard, PieceRow } from "./showroom/piece";
+import { EmptyState, Page, PageHeader } from "./page-header";
+import { PieceCard, PieceRow } from "./piece";
 import { Button, ButtonLink, IconButton } from "./ui/button";
 
 const last = (value: number | null) => value ?? -Infinity;
@@ -59,18 +59,18 @@ export function VaultBrowser() {
 
   if (owned.length === 0) {
     return (
-      <div className="px-3 pt-6 lg:px-6 lg:pt-28">
+      <Page>
         <PageHeader title="Vault" />
         <EmptyState title="Your vault is empty" body="Add your first figure. A name and category are enough to start.">
           <ButtonLink href="/add" variant="primary">Add item</ButtonLink>
         </EmptyState>
-      </div>
+      </Page>
     );
   }
 
   const count = shown.length === owned.length ? `${owned.length} items` : `${shown.length} of ${owned.length} items`;
   return (
-    <div className="px-2 pt-4 sm:px-6 lg:pt-32 xl:px-14">
+    <Page>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 lg:mb-12">
         <div className="flex items-baseline gap-4">
           <h1 className="title text-6xl lg:text-8xl">Vault</h1>
@@ -107,7 +107,7 @@ export function VaultBrowser() {
               key={id} type="button" aria-pressed={id === active.id} onClick={() => setParam("show", id, "all")}
               className={clsx(
                 "h-11 shrink-0 rounded-full px-5 text-left text-[0.9375rem] whitespace-nowrap transition-colors duration-200",
-                id === active.id ? "bg-ivory text-ink" : "bg-white/6 text-soft hover:text-ivory lg:bg-transparent lg:hover:bg-white/6",
+                id === active.id ? "bg-ivory text-obsidian" : "bg-white/6 text-soft hover:text-ivory lg:bg-transparent lg:hover:bg-white/6",
               )}
             >
               {label}
@@ -127,6 +127,6 @@ export function VaultBrowser() {
           </div>
         )}
       </div>
-    </div>
+    </Page>
   );
 }

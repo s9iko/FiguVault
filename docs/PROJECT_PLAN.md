@@ -237,7 +237,7 @@ Resizing on the device avoids Supabase's image transformation service, which is 
 
 ## 9. Experience and design
 
-**Navigation:** Overview, Vault, Pre-orders, Collections, with Add always reachable. Bottom bar on phones, slim sidebar on desktop. Settings opens from the profile icon.
+**Navigation:** Overview, Vault, Pre-orders, Collections, with Add always reachable. Bottom bar on phones, floating top bar on desktop.
 
 | Screen | Purpose |
 |---|---|
@@ -251,11 +251,7 @@ Resizing on the device avoids Supabase's image transformation service, which is 
 
 ### Color
 
-Your palette is used as specified, with three adjustments based on measured contrast:
-
-- **Muted gray on elevated surfaces is too faint.** `#858585` on `#242629` measures 4.11:1, below the 4.5:1 accessibility minimum for normal text. Use `#9A9A9A` there (5.39:1). The original gray passes on the other two surfaces.
-- **Gold buttons need Obsidian text** (8.26:1). Ivory on gold is only 1.94:1.
-- **Profit and loss need their own colors**, so gold can stay reserved for actions. Proposed: soft sage `#8FB996` and muted rose `#D98F86`. Always pair them with a + or − sign, never color alone.
+The original Obsidian & Champagne palette was replaced on 2026-12-28. The current colors, type and components are in `DESIGN.md`, which wins wherever this section differs.
 
 ### Type, glass and motion
 

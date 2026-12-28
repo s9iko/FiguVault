@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ButtonLink } from "./ui/button";
 
-export const links = [
+const links = [
   { href: "/", label: "Overview", icon: House },
   { href: "/vault", label: "Vault", icon: LayoutGrid },
   { href: "/preorders", label: "Pre-orders", icon: Clock3 },
@@ -25,55 +25,65 @@ export function Wordmark() {
 export function Nav() {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-
-  const sideLink = ({ href, label, icon: Icon }: (typeof links)[number]) => (
-    <Link
-      key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
-      className={clsx(
-        "flex h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors duration-200",
-        isActive(href) ? "bg-surface text-ivory" : "text-soft hover:text-ivory",
-      )}
-    >
-      <Icon size={19} strokeWidth={1.75} className={clsx(isActive(href) && "text-gold")} />
-      {label}
-    </Link>
-  );
   const [overview, vault, preorders, collections] = links;
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line p-5 lg:flex">
-        <Link href="/" className="mb-8 px-3 pt-2"><Wordmark /></Link>
-        <nav aria-label="Main" className="grid gap-1">{links.map(sideLink)}</nav>
-        <ButtonLink href="/add" variant="primary" className="mt-6"><Plus size={18} />Add item</ButtonLink>
-        <div className="mt-auto">{sideLink({ href: "/settings", label: "Settings", icon: Settings })}</div>
-      </aside>
+      <header className="pointer-events-none fixed inset-x-0 top-8 z-30 hidden lg:block">
+        <div className="mx-auto max-w-[96rem] px-10">
+          <div className="smoke pointer-events-auto [--smoke:0.88] grid h-15 grid-cols-[1fr_auto_1fr] items-center rounded-full pr-2 pl-6">
+            <Link href="/" className="w-fit rounded-md"><Wordmark /></Link>
+            <nav aria-label="Main" className="flex gap-1">
+              {links.map(({ href, label }) => (
+                <Link
+                  key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+                  className={clsx(
+                    "grid h-11 place-items-center rounded-full px-5 text-[0.9375rem] transition-colors duration-200",
+                    isActive(href) ? "bg-white/15 text-ivory" : "text-white/80 hover:text-white",
+                  )}
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            <div className="flex items-center gap-2 justify-self-end">
+              <Link href="/settings" aria-label="Settings" title="Settings" className="grid size-11 place-items-center rounded-full text-white/80 transition-colors hover:text-white">
+                <Settings size={19} strokeWidth={1.5} />
+              </Link>
+              <ButtonLink href="/add" variant="primary"><Plus size={18} />Add item</ButtonLink>
+            </div>
+          </div>
+        </div>
+      </header>
 
-      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
-        <Link href="/"><Wordmark /></Link>
+      <header className="flex items-center justify-between pt-[max(0.5rem,env(safe-area-inset-top))] pr-3 pb-2 pl-6 lg:hidden">
+        <Link href="/" className="py-2"><Wordmark /></Link>
         <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full text-soft">
-          <Settings size={20} strokeWidth={1.75} />
+          <Settings size={20} strokeWidth={1.5} />
         </Link>
       </header>
 
       <nav
         aria-label="Main"
-        className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 items-center rounded-3xl p-1.5 lg:hidden"
+        className="smoke [--smoke:0.88] fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 items-center rounded-full p-1.5 lg:hidden"
       >
         {[overview, vault, null, preorders, collections].map((link) =>
           link === null ? (
             <Link
               key="add" href="/add" aria-label="Add item"
-              className="mx-auto grid size-12 place-items-center rounded-full bg-gold text-obsidian transition active:scale-95"
+              className="mx-auto grid size-12 place-items-center rounded-full bg-ivory text-obsidian transition active:scale-95"
             >
-              <Plus size={22} />
+              <Plus size={22} strokeWidth={1.75} />
             </Link>
           ) : (
             <Link
               key={link.href} href={link.href} aria-current={isActive(link.href) ? "page" : undefined}
-              className={clsx("grid h-13 place-items-center content-center gap-1 text-[0.6875rem] transition-colors", isActive(link.href) ? "text-gold" : "text-ivory/70")}
+              className={clsx(
+                "grid h-13 place-items-center content-center gap-1 rounded-full text-[0.6875rem] transition-colors",
+                isActive(link.href) ? "bg-white/15 text-ivory" : "text-white/80",
+              )}
             >
-              <link.icon size={20} strokeWidth={1.75} />
+              <link.icon size={19} strokeWidth={1.5} />
               {link.label}
             </Link>
           ),

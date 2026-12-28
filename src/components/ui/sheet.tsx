@@ -22,11 +22,11 @@ export function Sheet({
         <Dialog.Overlay className="animate-fade fixed inset-0 z-40 bg-black/60" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
-          className="glass animate-rise fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-3xl p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-md sm:rounded-3xl"
+          className="smoke [--smoke:0.92] animate-rise fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-[2rem] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:inset-0 sm:m-auto sm:h-fit sm:w-full sm:max-w-md sm:rounded-[2rem]"
         >
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <Dialog.Title className="text-xl font-semibold tracking-tight">{title}</Dialog.Title>
+              <Dialog.Title className="text-xl font-medium">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1.5 text-[0.9375rem] text-ivory/70">{description}</Dialog.Description>}
             </div>
             <Dialog.Close asChild>

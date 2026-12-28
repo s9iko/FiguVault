@@ -6,7 +6,7 @@ import { useId } from "react";
 type Shared = { label: string; hint?: string; error?: string; className?: string };
 
 const control =
-  "w-full rounded-xl border border-transparent bg-elevated px-4 text-base text-ivory placeholder:text-soft transition-colors duration-200 hover:border-line focus:border-gold focus:outline-none aria-invalid:border-loss";
+  "w-full rounded-2xl border border-white/15 bg-surface px-4 text-base text-ivory placeholder:text-soft transition-colors duration-200 hover:border-white/30 focus:border-ivory focus:outline-none aria-invalid:border-loss";
 
 function Frame({ id, label, hint, error, className, children }: Shared & { id: string; children: React.ReactNode }) {
   return (

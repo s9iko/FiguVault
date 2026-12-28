@@ -11,7 +11,7 @@ export default function SignInPage() {
       <AuthForm fields={["email", "password"]} submitLabel="Sign in" next="/" />
       <div className="mt-6 flex justify-between text-[0.9375rem]">
         <Link href="/forgot-password" className="py-2 text-soft hover:text-ivory">Forgot password?</Link>
-        <Link href="/sign-up" className="py-2 text-gold">Create account</Link>
+        <Link href="/sign-up" className="py-2 text-ivory underline underline-offset-4">Create account</Link>
       </div>
     </>
   );

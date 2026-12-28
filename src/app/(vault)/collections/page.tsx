@@ -1,9 +1,10 @@
 "use client";
 
+import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";
-import { ItemArt } from "@/components/item-art";
-import { EmptyState, PageHeader } from "@/components/page-header";
+import { EmptyState, Page, PageHeader } from "@/components/page-header";
+import { PieceArt } from "@/components/piece";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -41,30 +42,42 @@ function NewCollection() {
 export default function CollectionsPage() {
   const { items, collections } = useVault();
   return (
-    <>
+    <Page>
       <PageHeader title="Collections" detail="Group items your way. One item can be in several."><NewCollection /></PageHeader>
       {collections.length === 0 ? (
         <EmptyState title="No collections yet" body="Create one, then add items to it from their edit page."><NewCollection /></EmptyState>
       ) : (
-        <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
           {collections.map((collection) => {
             const members = items.filter((item) => item.collectionIds.includes(collection.id) && item.status !== "cancelled");
             return (
               <li key={collection.id}>
-                <Link href={`/collections/${collection.id}`} className="group block rounded-card">
-                  <div className="grid h-44 grid-flow-col auto-cols-fr gap-0.5 overflow-hidden rounded-card transition duration-300 group-hover:brightness-115">
-                    {members.length === 0 ? <div className="vitrine" /> : members.slice(0, 3).map((item) => <ItemArt key={item.id} item={item} />)}
+                <Link href={`/collections/${collection.id}`} className="group relative block aspect-[4/3] rounded-[2rem] sm:aspect-[16/10]">
+                  {/* One large photo, with up to two more beside it */}
+                  <div className={clsx("absolute inset-0 grid grid-flow-col grid-rows-2 gap-1.5 overflow-hidden rounded-[2rem]", members.length > 2 ? "grid-cols-[1.6fr_1fr]" : "auto-cols-fr")}>
+                    {members.length === 0 && <div className="case row-span-2" />}
+                    {members.slice(0, 3).map((item, index) => (
+                      <PieceArt
+                        key={item.id} item={item}
+                        className={clsx("rounded-2xl", (index === 0 || members.length === 2) && "row-span-2")}
+                      />
+                    ))}
                   </div>
-                  <h2 className="mt-4 text-lg font-semibold tracking-tight">{collection.name}</h2>
-                  <p className="mt-0.5 text-sm text-muted tabular-nums">
-                    {members.length} {members.length === 1 ? "item" : "items"}, {formatPeso(summarize(members).totalValue)}
-                  </p>
+                  <div className="smoke absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 rounded-[1.5rem] px-5 py-4">
+                    <div className="min-w-0">
+                      <h2 className="truncate text-2xl font-light tracking-tight">{collection.name}</h2>
+                      {collection.description && <p className="truncate text-sm text-soft">{collection.description}</p>}
+                    </div>
+                    <p className="text-sm tabular-nums">
+                      {members.length} {members.length === 1 ? "item" : "items"}, {formatPeso(summarize(members).totalValue)}
+                    </p>
+                  </div>
                 </Link>
               </li>
             );
           })}
         </ul>
       )}
-    </>
+    </Page>
   );
 }

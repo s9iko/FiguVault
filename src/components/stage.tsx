@@ -6,8 +6,17 @@ import { getCategory } from "@/lib/categories";
 import { itemCost, itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import type { Item } from "@/lib/types";
-import { ButtonLink } from "../ui/button";
+import { ButtonLink } from "./ui/button";
 import { PieceArt } from "./piece";
+
+/** The band of light behind whatever is on the stage. */
+export function StageBand() {
+  return (
+      <svg aria-hidden viewBox="0 0 1400 736" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+        <path d="M-40 500H560L720 340H1440" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="52" strokeLinejoin="round" />
+      </svg>
+  );
+}
 
 /** One piece at a time under the lights. */
 export function Stage({ pieces }: { pieces: Item[] }) {
@@ -26,17 +35,14 @@ export function Stage({ pieces }: { pieces: Item[] }) {
     ["Cost", cost === null ? "Not recorded" : formatPeso(cost)],
     ["Kept in", item.location],
   ].filter(([, fact]) => fact);
-  const arrow = "grid size-11 place-items-center rounded-full border border-ink/25 transition-colors duration-200 hover:bg-ink hover:text-white";
+  const arrow = "grid size-11 place-items-center rounded-full border border-line transition-colors duration-200 hover:bg-ivory hover:text-obsidian";
 
   return (
     <section
       aria-label="On display"
-      className="stage-light relative overflow-hidden rounded-[2rem] p-5 text-ink selection:bg-ink selection:text-white sm:rounded-[2.5rem] md:h-[36rem] md:p-10 lg:h-[43rem] lg:pt-32 xl:h-[min(50rem,calc(100dvh-2rem))] xl:min-h-[43rem] xl:px-14"
+      className="stage-light relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.5rem] md:h-[36rem] md:p-10 lg:h-[43rem] lg:pt-32 xl:h-[min(50rem,calc(100dvh-2rem))] xl:min-h-[43rem] xl:px-14"
     >
-      {/* The band of light behind the piece */}
-      <svg aria-hidden viewBox="0 0 1400 736" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-        <path d="M-40 500H560L720 340H1440" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="52" strokeLinejoin="round" />
-      </svg>
+      <StageBand />
 
       <div
         key={item.id}
@@ -49,25 +55,25 @@ export function Stage({ pieces }: { pieces: Item[] }) {
       <div className="relative md:w-[46%] xl:w-[40%]">
         <div aria-live="polite">
           <h2 className="title line-clamp-3 text-[2.125rem] sm:text-5xl xl:text-[3.5rem]">{item.name}</h2>
-          <p className="mt-3 text-ink-soft">
+          <p className="mt-3 text-soft">
             {[item.productLine, item.manufacturer, item.series].filter(Boolean).join(", ") || getCategory(item.categoryId).name}
           </p>
         </div>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
           {facts.map(([label, fact]) => (
             <div key={label}>
-              <dt className="text-sm text-ink-soft">{label}</dt>
+              <dt className="text-sm text-soft">{label}</dt>
               <dd className="mt-0.5 font-medium tabular-nums">{fact}</dd>
             </div>
           ))}
         </dl>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <ButtonLink href={`/vault/${item.id}`} className="bg-ink! text-white! hover:bg-[#2c2e33]!">View piece</ButtonLink>
+          <ButtonLink href={`/vault/${item.id}`} variant="primary">View piece</ButtonLink>
           {pieces.length > 1 && (
             <>
               <button type="button" aria-label="Previous piece" onClick={() => turn(-1)} className={arrow}><ArrowLeft size={18} strokeWidth={1.5} /></button>
               <button type="button" aria-label="Next piece" onClick={() => turn(1)} className={arrow}><ArrowRight size={18} strokeWidth={1.5} /></button>
-              <span className="ml-2 text-sm text-ink-soft tabular-nums">{position + 1} of {pieces.length}</span>
+              <span className="ml-2 text-sm text-soft tabular-nums">{position + 1} of {pieces.length}</span>
             </>
           )}
         </div>

@@ -9,33 +9,46 @@ import { isDueSoon, itemBalance, itemValue, summarize, summarizePreorders } from
 import { formatPeso } from "@/lib/money";
 import { useVault } from "@/lib/store";
 import type { Item } from "@/lib/types";
+import { Amount } from "./amount";
 import { PieceArt } from "./piece";
 import { FrontCard, IndexList, Showcase } from "./showcase";
 
+/** Says what a total leaves out, and leads to those items. */
+function Coverage({ show, children }: { show: string; children: React.ReactNode }) {
+  return <Link href={`/vault?show=${show}`} className="mt-2 inline-block py-1 text-sm text-soft underline-offset-4 hover:underline">{children}</Link>;
+}
+
 /** The gold card: everything you own as one number. */
 function Total({ items }: { items: Item[] }) {
-  const { totalValue, totalCost, valued, owned } = summarize(items);
+  const { totalValue, totalCost, valued, priced, owned } = summarize(items);
+  // Nothing recorded is unknown, not ₱0
+  const noValues = owned > 0 && valued === 0;
+  const noPrices = owned > 0 && priced === 0;
   return (
     <section className="lit relative z-10 min-w-0 rounded-box p-5 sm:p-6">
       <h2>Estimated collection value</h2>
-      <p className="mt-3 text-[clamp(2.75rem,14vw,4rem)] leading-none font-medium tracking-[-0.04em] lg:text-[clamp(2.5rem,4.4vw,5rem)]">{formatPeso(totalValue)}</p>
-      {valued < owned && (
-        <Link href="/vault?show=unvalued" className="mt-2 inline-block py-1 text-sm text-soft underline-offset-4 hover:underline">Based on {valued} of {owned} items</Link>
+      {noValues ? (
+        <p className="mt-3 text-4xl leading-none font-medium tracking-tight">Not valued yet</p>
+      ) : (
+        <Amount value={totalValue} className="mt-3 text-[clamp(2.75rem,14vw,4rem)] leading-none font-medium tracking-[-0.04em] lg:text-[clamp(2.5rem,4.4vw,5rem)]" />
       )}
+      {valued < owned && <Coverage show="unvalued">Based on {valued} of {owned} items</Coverage>}
       <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-t border-line pt-4">
-        {[["Total cost", formatPeso(totalCost)], ["Items owned", owned]].map(([label, value]) => (
+        {[["Total cost", noPrices ? "Not recorded" : formatPeso(totalCost)], ["Items owned", owned]].map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-2">
             <dt className="text-sm text-soft">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
+      {priced < owned && <Coverage show="unpriced">Cost based on {priced} of {owned} items</Coverage>}
     </section>
   );
 }
 
 function Upcoming({ items, upcoming }: { items: Item[]; upcoming: Item[] }) {
   const now = today();
+  const { owed, count, unpriced } = summarizePreorders(items);
   return (
     <section className="slab relative z-10 min-w-0 rounded-box px-5 pt-4 pb-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:self-end">
       <div className="flex items-center justify-between gap-4">
@@ -46,7 +59,10 @@ function Upcoming({ items, upcoming }: { items: Item[]; upcoming: Item[] }) {
         <p className="pb-3 text-soft">Nothing on the way.</p>
       ) : (
         <>
-          <p className="pb-4 text-soft">Still to pay <span className="text-ivory">{formatPeso(summarizePreorders(items).owed)}</span></p>
+          <p className="pb-4 text-soft">
+            Still to pay <span className="text-ivory">{unpriced === count ? "not known yet" : formatPeso(owed)}</span>
+            {unpriced > 0 && `, ${unpriced} without a price`}
+          </p>
           <ul>
             {upcoming.map((item) => {
               const balance = itemBalance(item);

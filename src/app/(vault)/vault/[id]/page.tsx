@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { Copy, Pencil, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState, ViewTransition } from "react";
+import { Amount } from "@/components/amount";
 import { ItemMissing } from "@/components/item-missing";
 import { ArrivedSheet, ConfirmSheet, PaymentSheet, ValueSheet } from "@/components/money-sheets";
 import { FactList, Page } from "@/components/page-header";
@@ -25,7 +26,11 @@ function ValuePanel({ item }: { item: Item }) {
   return (
     <section className="lit rounded-box p-6 sm:p-8">
       <h2>Estimated value</h2>
-      <p className={clsx("mt-3 leading-none font-medium", latest ? "text-6xl tracking-[-0.04em] sm:text-7xl" : "text-4xl tracking-tight")}>{latest ? formatPeso(latest.amount) : "Not valued yet"}</p>
+      {latest ? (
+        <Amount value={latest.amount} className="mt-3 text-6xl leading-none font-medium tracking-[-0.04em] sm:text-7xl" />
+      ) : (
+        <p className="mt-3 text-4xl leading-none font-medium tracking-tight">Not valued yet</p>
+      )}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-line pt-5">
         <p className="text-soft">{item.price === null ? "Price paid not recorded" : `You paid ${formatPeso(item.price)}`}</p>
         <ValueSheet item={item} trigger={<Button variant="ink">{latest ? "Update value" : "Add a value"}</Button>} />

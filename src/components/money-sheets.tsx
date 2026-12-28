@@ -15,7 +15,7 @@ export function ValueSheet({ item, trigger }: { item: Item; trigger: React.React
   const { save, pending, error, setError } = useSave();
   const current = itemValue(item);
   return (
-    <Sheet trigger={trigger} title="Update value" description={item.name}>
+    <Sheet trigger={trigger} title={current === null ? "Add a value" : "Update value"} description={item.name}>
       {(close) => (
         <form
           className="space-y-5"

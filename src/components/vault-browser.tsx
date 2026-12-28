@@ -50,12 +50,13 @@ export function VaultBrowser() {
   const filters = [
     { id: "all", label: "All", test: () => true },
     { id: "unvalued", label: "Not valued yet", test: (item: Item) => itemValue(item) === null },
+    { id: "unpriced", label: "No price paid", test: (item: Item) => item.price === null },
     ...categories.map(({ id, name }) => ({ id, label: name, test: (item: Item) => item.categoryId === id })),
   ].filter(({ id, test }) => id === "all" || id === filter || owned.some(test));
   const active = filters.find(({ id }) => id === filter) ?? filters[0];
   const shown = owned.filter((item) => active.test(item) && matches(item)).sort(sorts[sort].compare);
   // A search also looks at what is still on the way, so nothing seems lost
-  const coming = wanted && active.id !== "unvalued"
+  const coming = wanted && active.id !== "unvalued" && active.id !== "unpriced"
     ? sortPreorders(items.filter((item) => item.status === "preordered" && active.test(item) && matches(item)))
     : [];
 

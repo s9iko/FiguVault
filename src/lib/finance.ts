@@ -23,12 +23,16 @@ export const isDueSoon = (item: Item, now: string) =>
   itemBalance(item) !== 0 &&
   daysBetween(now, item.balanceDueOn) <= DUE_SOON_DAYS;
 
+/** `priced` and `valued` say how many of the owned items each total covers, because a missing amount is not zero. */
 export function summarize(items: Item[]) {
   const owned = items.filter((item) => item.status === "owned");
-  const summary = { owned: owned.length, totalCost: 0, totalValue: 0, valued: 0 };
+  const summary = { owned: owned.length, totalCost: 0, priced: 0, totalValue: 0, valued: 0 };
   for (const item of owned) {
     const value = itemValue(item);
-    summary.totalCost += item.price ?? 0;
+    if (item.price !== null) {
+      summary.totalCost += item.price;
+      summary.priced += 1;
+    }
     if (value !== null) {
       summary.totalValue += value;
       summary.valued += 1;

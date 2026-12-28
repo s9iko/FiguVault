@@ -17,6 +17,8 @@ export function CategorySlabs({
   if (rest.length > 0) {
     parts.push({ id: "", name: `${rest.length} more ${rest.length === 1 ? "category" : "categories"}`, value: rest.reduce((sum, { value }) => sum + value, 0) });
   }
+  // Too small a share would leave no room for the name
+  const share = (value: number) => Math.max(value, total / 50) || 1;
   // Three columns, each as wide as its share of the total
   const columns = [parts.slice(0, 1), parts.slice(1, 3), parts.slice(3)].filter((column) => column.length > 0);
 
@@ -24,16 +26,16 @@ export function CategorySlabs({
     <div className="flex flex-col gap-3 lg:min-h-[31rem] lg:flex-row">
       {columns.map((column, index) => (
         <ul
-          key={column[0].id} style={{ flexGrow: column.reduce((sum, { value }) => sum + value, 0) }}
-          className={clsx("flex min-w-0 basis-0 gap-3 lg:flex-col", index === 2 && "flex-col lg:min-w-72")}
+          key={column[0].id} style={{ flexGrow: column.reduce((sum, { value }) => sum + share(value), 0) }}
+          className={clsx("flex min-w-0 basis-0 gap-3 lg:min-w-72 lg:flex-col lg:flex-nowrap", index === 2 ? "flex-col" : "flex-wrap")}
         >
           {column.map(({ id, name, value }) => {
             const small = value < total / 12;
             return (
               <li
-                key={id} style={{ flexGrow: value }}
+                key={id} style={{ flexGrow: share(value) }}
                 className={clsx(
-                  "slab relative flex min-w-0 basis-0 justify-between overflow-hidden rounded-2xl px-5",
+                  "slab relative flex min-w-fit basis-0 lg:min-w-0 justify-between overflow-hidden rounded-2xl px-5",
                   small ? "min-h-15 items-center gap-3" : "min-h-52 flex-col py-5 lg:min-h-36",
                   linked && "transition duration-300 hover:brightness-135",
                 )}

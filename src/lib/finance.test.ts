@@ -51,7 +51,24 @@ describe("collection totals", () => {
       make({ valuations: worth(700) }),
       make({ status: "preordered", price: 9000, valuations: worth(9999) }),
     ]);
-    expect(summary).toEqual({ owned: 3, totalCost: 3000, totalValue: 2200, valued: 2 });
+    expect(summary).toEqual({ owned: 3, totalCost: 3000, priced: 2, totalValue: 2200, valued: 2 });
+  });
+  it("counts something free as recorded, and something unknown as missing", () => {
+    expect(finance.summarize([make({ price: 0, valuations: worth(0) }), make({})])).toEqual({ owned: 2, totalCost: 0, priced: 1, totalValue: 0, valued: 1 });
+  });
+  it("matches a collection worked out by hand", () => {
+    // Value: 6,800.50 + 9,800 + 0 = 16,600.50. Cost: 4,200 + 0 + 650.25 = 4,850.25
+    const items = [
+      make({ categoryId: "action-figures", price: 420000, valuations: [...worth(680050, "2026-12-08"), ...worth(450000, "2025-11-01")] }),
+      make({ categoryId: "trading-cards", valuations: worth(980000) }),
+      make({ categoryId: "coins", price: 0, valuations: worth(0) }),
+      make({ categoryId: "comics", price: 65025 }),
+      make({ status: "preordered", categoryId: "trading-cards", price: 780000, paid: 300000 }),
+    ];
+    expect(finance.summarize(items)).toEqual({ owned: 4, totalCost: 485025, priced: 3, totalValue: 1660050, valued: 3 });
+    expect(finance.valueByCategory(items)).toEqual([
+      { categoryId: "trading-cards", value: 980000 }, { categoryId: "action-figures", value: 680050 }, { categoryId: "coins", value: 0 },
+    ]);
   });
 });
 

@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4) works on that data. Finance is next (M5).
+Status: draft for review, 28 December 2026. The interface is built, and accounts (M1), the catalog (M2) and photos (M3) are saved in Supabase. Finding things (M4) and the totals (M5) work on that data. Pre-orders are next (M6).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -94,7 +94,7 @@ flowchart LR
 ```
 
 - **Reads** happen in Server Components. **Writes** go through Server Actions that check the session, validate with Zod, then write.
-- **Totals are calculated in Postgres**, never by adding up rows in the browser. Results stay correct when a list is paginated.
+- **Totals are calculated in the browser** (`src/lib/finance.ts`), because the whole vault is loaded there, never one page of it. They move to Postgres if the vault is ever loaded in parts.
 - User data is never placed in a cache shared between users.
 
 ```
@@ -134,7 +134,6 @@ erDiagram
 - **State:** `status` (`preordered`, `owned`; `sold` later), `condition`, `notes`
 - **Purchase:** `purchase_date`, `price_centavos` (everything paid, shipping and fees included)
 - **Pre-order:** `paid_centavos`, `balance_due_on`, `expected_release` (month)
-- **Value (added with M5, if totals need it):** `current_value_centavos`, `valued_on` (copied from the latest valuation by a trigger)
 - **Sale (added with sold items):** `sold_on`, `sale_price_centavos`, `sale_fees_centavos`
 - **Flexible:** `attributes` (JSONB)
 - **Timestamps:** `created_at`
@@ -208,7 +207,7 @@ Profit and loss is left out on purpose. It is only right while every market valu
 
 - **Blank is not zero** for price and current value. Blank means unknown; ₱0 means free, such as a gift.
 - **One price field.** Collectors enter everything they spent, shipping included.
-- The dashboard states its coverage, for example "Based on 42 of 47 items", and links to the items without a value.
+- The dashboard states its coverage, for example "Based on 42 of 47 items", and links to the items without a value. Total cost does the same for items without a price. When nothing is recorded it says so instead of showing ₱0.
 - Values never expire and nothing reminds the collector to update them.
 
 **Currency:** PHP throughout, formatted as `₱12,500`, with centavos shown only when there are any. For overseas purchases the user enters the pesos actually paid.
@@ -263,7 +262,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M4 are built, and M5 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 and M6 still cover checking those figures and finishing their screens.
+**Order of work:** the interface comes first. The milestones then connect those screens to Supabase one by one: M0 to M5 are built, and M6 is next. M2 also saves values, payments and arrivals, because the same screens collect them; M5 checked the totals, and M6 still covers checking pre-orders and finishing their screens.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

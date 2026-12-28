@@ -11,7 +11,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Lineup apart className="absolute inset-x-4 bottom-0 max-lg:hidden" />
         <div className="front-card relative w-full max-w-md rounded-box p-6 sm:p-9">
           {children}
-          <p className="mt-8 border-t border-line pt-5 text-sm text-soft">Preview only. Accounts aren&apos;t connected yet, so nothing you type here is saved or sent.</p>
         </div>
       </main>
     </>

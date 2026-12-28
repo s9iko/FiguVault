@@ -1,7 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Refreshes an expired session and passes the new cookies to both the page and the browser. */
+/** Pages that need an account. A new page inside the vault must be added here. */
+const privatePages = /^\/(overview|vault|preorders|add|settings|reset-password)(\/|$)/;
+/** Pages with nothing for someone already signed in */
+const visitorPages = /^\/(sign-in|sign-up|forgot-password|verify-email)?$/;
+
+/** Refreshes an expired session, passes the new cookies on, and sends people to the side of the app they belong on. */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -23,7 +28,20 @@ export async function updateSession(request: NextRequest) {
   );
 
   // This call is what triggers the refresh; creating the client alone does nothing
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const { pathname } = request.nextUrl;
+
+  const redirectTo = (path: string) => {
+    const redirect = NextResponse.redirect(new URL(path, request.url));
+    // A refresh may just have replaced the cookies, and the old ones no longer work
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  };
+
+  if (!data && privatePages.test(pathname)) return redirectTo("/sign-in");
+  // Only page views: a form sent from one of these pages still has to reach its action
+  if (data && request.method === "GET" && visitorPages.test(pathname)) return redirectTo("/overview");
 
   return response;
 }

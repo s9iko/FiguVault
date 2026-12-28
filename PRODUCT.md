@@ -36,7 +36,7 @@ Compared with a spreadsheet or another collection app, FiguVault must do four th
 
 ## Capabilities and Constraints
 
-- The interface is built but runs on sample data that resets on reload. Accounts and storage (Supabase) are not connected yet.
+- Accounts work through Supabase. Items still run on sample data that resets on reload, the same for every account, until storage is connected.
 - One item is one physical object; duplicates are separate items.
 - Only name and category are required when adding an item.
 - Anyone can create a category while adding an item, with their own details to track. Settings is where they edit or delete it; items of a deleted category move to Other.

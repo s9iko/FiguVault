@@ -1,6 +1,6 @@
 # FiguVault: Project Plan
 
-Status: draft for review, 28 December 2026. The interface is built and runs on sample data; Supabase is not connected yet.
+Status: draft for review, 28 December 2026. The interface is built and runs on sample data; accounts (M1) use Supabase, and items are next (M2).
 
 **Current focus:** a simple personal version first. Features for other users, sharing and scale come after the foundation works.
 
@@ -63,7 +63,7 @@ FiguVault is a private digital vault for anything people collect. Its main job i
 | Validation | Zod | The same rules in the form and on the server |
 | Charts | Simple CSS bars; Recharts when the value-over-time chart arrives | No chart library needed yet |
 | Hosting | Vercel, functions in Singapore | Direct Next.js support; functions sit beside the database |
-| Email | Supabase's built-in email | Enough for verifying your own account; other users will need a proper email service and domain |
+| Email | Supabase's built-in email | Enough for verifying your own account: it only sends to members of the Supabase organization, two emails an hour. Other users will need a proper email service and domain |
 | Tests | Vitest, Playwright, database permission tests | See section 10 |
 
 **Alternative considered:** Better Auth, Drizzle and separate file storage. It reduces vendor dependence but means assembling and securing three services. Supabase is ordinary Postgres underneath, so the data stays portable.
@@ -123,7 +123,7 @@ erDiagram
 
 | Table | Main columns |
 |---|---|
-| `profiles` | `id` (same as auth user), `username` (unique), `display_name`, `avatar_url`, `currency` (default `PHP`) |
+| `profiles` | `id` (same as auth user), `username` (unique, ignoring case), `created_at` |
 | `categories` | `id`, `user_id` (null for built-in), `slug`, `name`, `icon`, `sort_order` |
 | `attribute_definitions` | `id`, `category_id`, `user_id` (null for built-in), `key`, `label`, `type`, `options`, `unit`, `sort_order`, `archived_at` |
 | `items` | See below |
@@ -265,7 +265,7 @@ The original Obsidian & Champagne palette was replaced on 2026-12-28. The curren
 
 Times are estimates of my working time if I build it here. Your reviews and external setup, such as creating the Supabase and Vercel accounts, come on top.
 
-**Order of work:** the interface comes first. Every screen below exists with sample data that resets on reload. The milestones now connect those screens to Supabase one by one: M0 is done, and M1 is next.
+**Order of work:** the interface comes first. Every screen below exists with sample data that resets on reload. The milestones now connect those screens to Supabase one by one: M0 and M1 are built, and M2 is next.
 
 | Milestone | Delivers | Done when | Estimate |
 |---|---|---|---|

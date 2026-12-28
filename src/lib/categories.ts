@@ -60,6 +60,11 @@ export const starterCategories: Category[] = [
     name: "Designer toys",
     fields: [text("artist", "Artist"), text("size", "Size"), { key: "secret", label: "Secret or chase", type: "yesno" }],
   },
+  {
+    id: "blind-boxes",
+    name: "Blind boxes",
+    fields: [text("figure", "Figure inside"), { key: "opened", label: "Opened", type: "yesno" }, { key: "secret", label: "Secret or chase", type: "yesno" }],
+  },
   { id: OTHER, name: "Other", fields: [] },
 ];
 

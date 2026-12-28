@@ -78,6 +78,10 @@ export function createSampleItems(): Item[] {
       attributes: { artist: "Kasing Lung", secret: "Yes" },
     },
     {
+      id: "hirono", name: "The Other One, sealed box", categoryId: "blind-boxes", maker: "Pop Mart", series: "Hirono", condition: "Sealed",
+      purchaseDate: ago(45), price: 55000, valuations: values([780, 12]), attributes: { opened: "No" },
+    },
+    {
       id: "pre-zero-one", name: "Kamen Rider Zero-One, 5th Anniversary", categoryId: "action-figures", status: "preordered",
       maker: "S.H.Figuarts", series: "Kamen Rider", price: 550000, paid: 100000, balanceDueOn: ahead(9),
       expectedRelease: ahead(25).slice(0, 7),

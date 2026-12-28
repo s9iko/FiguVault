@@ -1,10 +1,13 @@
 "use client";
 
 import clsx from "clsx";
-import { useState } from "react";
+import { ChevronLeft, Plus, Search, X } from "lucide-react";
+import Image from "next/image";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ButtonLink } from "@/components/ui/button";
 import type { Category } from "@/lib/categories";
-import { itemValue, summarize } from "@/lib/finance";
+import { itemValue } from "@/lib/finance";
 import { formatPeso } from "@/lib/money";
 import type { Item } from "@/lib/types";
 
@@ -17,99 +20,124 @@ function findCategory(query: string, categories: Category[]) {
   return categories.find(({ name }) => name.split(" ").some((word) => stem(word) === last));
 }
 
-/** Say what you collect and the example vault answers, even for something it has never heard of. */
+const worth = (item: Item) => {
+  const value = itemValue(item);
+  return value === null ? "Not valued yet" : formatPeso(value);
+};
+
+/** A wall of boxes, one per category. Say what you collect and yours opens, even if nobody has heard of it. */
 export function CollectExplorer({ items, categories }: { items: Item[]; categories: Category[] }) {
   const [query, setQuery] = useState("");
+  // The box that grows into the open one, and shrinks back
+  const [morph, setMorph] = useState<string>();
+  const field = useRef<HTMLInputElement>(null);
   const typed = query.trim();
-  const used = categories.filter(({ id }) => items.some((item) => item.categoryId === id));
+  const used = items.flatMap((item) => categories.find(({ id }) => id === item.categoryId) ?? []);
   const category = used.find(({ name }) => name === typed) ?? findCategory(typed, used);
-  const shown = typed ? items.filter((item) => item.categoryId === category?.id) : items;
-  const total = summarize(shown);
-  const only = category && shown.length === 1 ? shown[0] : undefined;
-  const isNew = typed !== "" && !category;
+  const item = items.find(({ categoryId }) => categoryId === category?.id);
+
+  const go = (next: string, id: string | undefined) => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || still) return setQuery(next);
+    flushSync(() => setMorph(id));
+    void document.startViewTransition(() => flushSync(() => setQuery(next))).finished.finally(() => setMorph(undefined));
+  };
+  const shared = (id: string) => (morph === id ? ({ viewTransitionName: "box", viewTransitionClass: "morph" } as React.CSSProperties) : undefined);
 
   return (
-    <div className="smoke [--smoke:0.88] rounded-[2rem] p-3 text-left sm:rounded-[2.5rem] sm:p-5">
-      <div className="px-3 pt-3 pb-5 sm:px-4">
-        <label htmlFor="collect" className="text-soft">What do you collect?</label>
+    <div>
+      <div className="relative mx-auto max-w-[44rem]">
+        <Search aria-hidden size={22} strokeWidth={1.75} className="absolute top-1/2 left-6 -translate-y-1/2 text-soft" />
         <input
-          id="collect" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={40}
+          ref={field} id="collect" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={40}
           placeholder="Type anything" autoComplete="off" enterKeyHint="done"
-          className="mt-1 w-full border-b border-white/25 bg-transparent pb-3 text-3xl font-light tracking-tight transition-colors duration-200 placeholder:text-soft hover:border-white/45 focus:border-ivory focus:outline-none sm:text-5xl"
+          className="h-16 w-full rounded-full border border-line bg-surface pr-16 pl-15 text-xl font-light tracking-tight transition-colors duration-200 placeholder:text-soft hover:border-white/30 focus:border-ivory focus:outline-none sm:h-18 sm:text-2xl"
         />
-      </div>
-
-      <div role="group" aria-label="Example collections" className="-mx-3 flex gap-1.5 overflow-x-auto px-6 py-1 [scrollbar-width:none] sm:-mx-5 sm:px-9 lg:flex-wrap">
-        {[{ id: "all", name: "Everything" }, ...used].map(({ id, name }) => {
-          const active = id === "all" ? !typed : id === category?.id;
-          return (
-            <button
-              key={id} type="button" aria-pressed={active} onClick={() => setQuery(id === "all" ? "" : name)}
-              className={clsx(
-                "h-11 shrink-0 rounded-full px-5 text-[0.9375rem] whitespace-nowrap transition-colors duration-200",
-                active ? "bg-ivory text-obsidian" : "bg-white/6 text-soft hover:text-ivory",
-              )}
-            >
-              {name}
-            </button>
-          );
-        })}
+        {query && (
+          <button
+            type="button" aria-label="Clear"
+            onClick={() => {
+              setQuery("");
+              field.current?.focus();
+            }}
+            className="absolute top-1/2 right-3 grid size-11 -translate-y-1/2 place-items-center rounded-full text-soft transition-colors hover:text-ivory"
+          >
+            <X size={20} strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
       {/* Holds its height, so the page below stays put while typing */}
-      <div className="mt-4 lg:min-h-[33rem]">
-        {isNew ? (
-          <div className="case animate-fade grid min-h-80 content-center justify-items-center rounded-[1.75rem] px-6 py-12 text-center lg:min-h-[33rem]">
-            <p className="max-w-full text-4xl font-light tracking-tight wrap-break-word sm:text-6xl">{typed}</p>
-            <p className="mt-5 mb-7 max-w-md text-soft">There&apos;s room for that. Make it a category, choose the details you want to track and add your first piece.</p>
-            <ButtonLink href="/sign-up" variant="primary">Create your vault</ButtonLink>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3 px-3 pt-2 pb-5 sm:px-4">
-              <p aria-live="polite">
-                <span className="block text-sm text-soft">{category ? category.name : "Everything together"}</span>
-                <span className="mt-1 block text-4xl leading-none font-light tracking-tight tabular-nums sm:text-5xl">
-                  {total.valued ? formatPeso(total.totalValue) : "Not valued yet"}
+      <div className="mt-8 sm:mt-12 lg:min-h-[33.5rem]">
+        {!typed ? (
+          <ul className="mx-auto grid max-w-[68rem] grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-7 lg:grid-cols-5 lg:gap-y-10">
+            {used.map(({ id, name }) => (
+              <li key={id}>
+                <button type="button" onClick={() => go(name, id)} className="group w-full text-center">
+                  <span
+                    style={shared(id)}
+                    className="case relative block aspect-square overflow-hidden rounded-[26%] shadow-[inset_0_1px_1px_rgb(255_255_255/0.28),inset_0_-10px_20px_-12px_rgb(0_0_0/0.8)] transition duration-300 group-hover:brightness-125 group-active:scale-95"
+                  >
+                    <Image src={`/pieces/${id}.webp`} alt="" fill sizes="(min-width: 1024px) 12rem, 33vw" className="object-contain p-[9%] transition-transform duration-300 ease-out group-hover:scale-108" />
+                  </span>
+                  <span className="mt-2.5 block text-sm leading-snug text-balance sm:text-[0.9375rem]">{name}</span>
+                </button>
+              </li>
+            ))}
+            <li className="col-span-2 sm:col-span-1 lg:col-span-3">
+              <button type="button" onClick={() => field.current?.focus()} className="group w-full text-center">
+                <span className="grid h-[calc((100vw-4rem)/3)] place-items-center rounded-[1.75rem] border border-dashed border-white/30 text-soft transition-colors duration-200 group-hover:border-ivory group-hover:text-ivory sm:aspect-square sm:h-auto sm:rounded-[26%] lg:aspect-[3.21] lg:rounded-[2.75rem]">
+                  <Plus size={30} strokeWidth={1.25} />
                 </span>
-              </p>
-              <p className="text-sm text-soft">
-                {category ? `Keeps track of ${category.fields.map(({ label }) => label.toLowerCase()).join(", ")}` : `${total.owned} example pieces, one vault`}
-              </p>
+                <span className="mt-2.5 block text-sm leading-snug sm:text-[0.9375rem]">Yours</span>
+              </button>
+            </li>
+          </ul>
+        ) : (
+          <div aria-live="polite" className="grid gap-4 lg:min-h-[33.5rem] lg:grid-cols-2">
+            <div
+              style={category && shared(category.id)}
+              className="case relative aspect-square overflow-hidden rounded-[2.5rem] shadow-[inset_0_1px_1px_rgb(255_255_255/0.28),inset_0_-40px_60px_-40px_rgb(0_0_0/0.8)] sm:aspect-[4/3] lg:aspect-auto"
+            >
+              {category ? (
+                <Image src={`/pieces/${category.id}.webp`} alt="" fill sizes="(min-width: 1024px) 44rem, 100vw" className="object-contain p-[7%]" />
+              ) : (
+                <p className="glass absolute inset-x-6 top-1/2 mx-auto w-fit max-w-[calc(100%-3rem)] -translate-y-1/2 rounded-3xl px-8 py-5 text-center text-3xl font-light tracking-tight wrap-break-word sm:text-5xl">{typed}</p>
+              )}
             </div>
-            {only && category ? (
-              <div className="case animate-fade grid content-between gap-12 rounded-[1.75rem] p-6 sm:p-9 lg:min-h-[26.5rem]">
-                <div>
-                  <h3 className="text-3xl font-light tracking-tight wrap-break-word sm:text-5xl">{only.name}</h3>
-                  <p className="mt-3 text-soft">{only.price === 0 ? "A gift" : only.price !== null && `Bought for ${formatPeso(only.price)}`}</p>
+            <div className="flex flex-col rounded-[2.5rem] bg-surface p-6 sm:p-9">
+              <button type="button" onClick={() => go("", category?.id)} className="-ml-2 flex min-h-11 items-center gap-1 self-start pr-3 text-soft transition-colors hover:text-ivory">
+                <ChevronLeft size={20} strokeWidth={1.75} />All boxes
+              </button>
+              {category && item ? (
+                <>
+                  <h3 className="mt-4 text-3xl font-light tracking-tight sm:text-5xl">{category.name}</h3>
+                  <p className="mt-3 text-soft">
+                    Keeps track of {new Intl.ListFormat("en").format(category.fields.map(({ label }) => label.toLowerCase()))}.
+                  </p>
+                  <dl className="mt-8 overflow-hidden rounded-[1.25rem] bg-white/6 lg:mt-auto">
+                    {[
+                      ["Example", item.name],
+                      ...category.fields.filter(({ key }) => item.attributes[key]).map(({ key, label, unit }) => [label, `${item.attributes[key]}${unit ? ` ${unit}` : ""}`]),
+                      ["Paid", item.price === 0 ? "A gift" : item.price === null ? "Not recorded" : formatPeso(item.price)],
+                      ["Worth", worth(item)],
+                    ].map(([label, value], row) => (
+                      <div key={label} className={clsx("mx-5 flex min-h-12 items-center justify-between gap-6 py-2", row > 0 && "border-t border-line")}>
+                        <dt className="text-soft">{label}</dt>
+                        <dd className="text-right tabular-nums">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              ) : (
+                <div className="my-auto py-8">
+                  <h3 className="text-3xl font-light tracking-tight sm:text-5xl">There&apos;s room for that</h3>
+                  <p className="mt-4 mb-8 max-w-md text-soft">Make it a category, choose the details you want to track and add your first piece. It works like all the others.</p>
+                  <ButtonLink href="/sign-up" variant="primary">Create your vault</ButtonLink>
                 </div>
-                <dl className="flex flex-wrap gap-x-12 gap-y-5">
-                  {category.fields.filter(({ key }) => only.attributes[key]).map(({ key, label, unit }) => (
-                    <div key={key}>
-                      <dt className="text-sm text-soft">{label}</dt>
-                      <dd className="mt-1 text-xl font-light">{only.attributes[key]}{unit && ` ${unit}`}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ) : (
-            <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-              {shown.map((item, index) => {
-                const value = itemValue(item);
-                return (
-                  // Phones show the first few; the filters reach the rest
-                  <li key={item.id} className={clsx("min-h-17 items-center justify-between gap-4 rounded-3xl bg-white/6 px-5 py-3", index > 4 ? "hidden lg:flex" : "flex")}>
-                    <div className="min-w-0">
-                      <h3 className="truncate font-medium">{item.name}</h3>
-                      <p className="mt-0.5 truncate text-sm text-soft">{categories.find(({ id }) => id === item.categoryId)?.name}</p>
-                    </div>
-                    <p className="shrink-0 text-sm tabular-nums">{value === null ? <span className="text-soft">Not valued yet</span> : formatPeso(value)}</p>
-                  </li>
-                );
-              })}
-            </ul>
-            )}
-          </>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -131,12 +131,16 @@ Buttons, filters and navigation are full pills. Fields are 1rem, cards 1.75rem, 
 
 ## Landing Page
 
-The landing page (`/`) uses the app's own type, colors, glass, pills and panels. It adds two things:
+The landing page (`/`) uses the app's own type, colors, pills and panels, with a lighter, iOS-style glass. It adds:
 
-- **Ribbon:** the stage's band of light, folded like cloth, behind the first and last screens. It drifts slowly and stays still with reduced motion. Keep it clear of text.
-- **"What do you collect?":** a large text field over a working vault on sample data, labeled as an example. Typing or picking a category changes the vault, and an unknown one gets a place of its own. It stands in for photos.
+- **3D pieces:** seven objects, one per category, modeled in code (`src/components/landing/pieces/models.ts`) from the owner's reference photos: a blank jointed figure, a graded card, a high-top, a chrome block bear, a blind box, an eight-sided watch and an unpainted big-head figure. All share one look: molded satin plastic, steel and flat print, with soft edges and the same studio light. They bring the page its color. Shapes may be familiar; names, logos and artwork are always our own, and never inside the app, where photos belong.
+- **Carousel:** the pieces stand in a ring over a soft pool of light and turn by drag, tap, arrows or keys. Nothing else shares the stage with them: no scenery, no vault door.
+- **Clear glass** (`glass`): a bright upper rim and a light tint, for the nav, the carousel's dock and labels over a piece. The app itself keeps smoked glass (`smoke`).
+- **"What do you collect?":** a search field over a home screen of boxes, one per category. Picking or typing opens a box; an unknown word gets a box of its own. Labeled as an example.
+- **Value bar:** one bar split by category, each part in its piece's color, with the list below as the key.
+- **On the way:** pre-orders show only the piece's silhouette until it arrives.
 
-Its one stage is the value section.
+`public/pieces/*.webp` are renders of the same models at 1000px. Render them again when a model changes. The value section is the page's one stage.
 
 ## Do's and Don'ts
 
@@ -146,7 +150,7 @@ Its one stage is the value section.
 - **Do** show missing data in words, such as "Not valued yet".
 
 ### Don't:
-- **Don't** use illustrated or generated figures in place of photos.
+- **Don't** use illustrated or generated figures in place of photos. The landing page's 3D pieces are the one exception.
 - **Don't** use Ember as decoration.
 - **Don't** put more than one stage on a page.
 - **Don't** change the wordmark's font or colors.
